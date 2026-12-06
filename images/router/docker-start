@@ -1,0 +1,17 @@
+#!/bin/sh
+# Entry point for the BADASS router container.
+
+# GNS3 mounts /etc/frr from the project directory (see VOLUME below).
+# Re-assert ownership so the frr user can read its own configuration.
+mkdir -p /var/run/frr /var/log/frr
+chown -R frr:frr /etc/frr /var/run/frr /var/log/frr 2>/dev/null
+
+# Start watchfrr, which launches every daemon marked =yes in /etc/frr/daemons.
+/usr/lib/frr/frrinit.sh start
+
+# Show what came up — handy when you open the console.
+echo "FRR started. Enabled daemons:"
+grep -E '^[a-z0-9]+=yes' /etc/frr/daemons
+
+# Keep PID 1 alive so GNS3 keeps the node running.
+while true; do sleep 3600; done

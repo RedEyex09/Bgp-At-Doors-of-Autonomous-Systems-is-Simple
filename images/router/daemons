@@ -1,0 +1,33 @@
+# Which FRR daemons watchfrr should start.
+# Subject: BGPD active, OSPFD active, an IS-IS routing engine service.
+# NOTE: in FRR 8+ zebra and staticd are always started and have no
+#       line here. On FRR 7 and earlier you must also add zebra=yes.
+bgpd=yes          # BGP + the L2VPN EVPN address family  -> Part 3
+ospfd=yes         # OSPF, the underlay IGP               -> Part 3
+isisd=yes         # IS-IS engine: required to run, never configured
+ospf6d=no
+ripd=no
+ripngd=no
+pimd=no
+ldpd=no
+nhrpd=no
+eigrpd=no
+babeld=no
+sharpd=no
+pbrd=no
+bfdd=no
+fabricd=no
+vrrpd=no
+pathd=no
+
+# vtysh is the unified CLI; "integrated config" makes `write memory`
+# save everything into one file, /etc/frr/frr.conf.
+vtysh_enable=yes
+
+# -A 127.0.0.1 binds each daemon's management socket to loopback only.
+# -s 90000000 enlarges zebra's kernel netlink buffer.
+zebra_options="  -A 127.0.0.1 -s 90000000"
+bgpd_options="   -A 127.0.0.1"
+ospfd_options="  -A 127.0.0.1"
+isisd_options="  -A 127.0.0.1"
+staticd_options="-A 127.0.0.1"
