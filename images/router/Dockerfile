@@ -32,4 +32,4 @@ RUN chmod +x /usr/lib/frr/docker-start \
 # so `write memory` survives closing and reopening the project.
 VOLUME ["/etc/frr"]
 
-CMD ["/usr/lib/frr/docker-start"]
+CMD ["/bin/sh", "-c", "/usr/lib/frr/docker-start & exec /bin/sh"]
