@@ -1,0 +1,82 @@
+# =============================================================
+# P1 - build the two Docker images the GNS3 project references
+# =============================================================
+#
+# This Makefile is the implementation. build.sh is a thin wrapper
+# that calls `make build`, so either entry point works and the tags
+# are defined in exactly one place.
+#
+# The tags below MUST match what p1.gns3project references, because
+# a portable project stores image NAMES, not images. `make verify`
+# compares the two and fails if they disagree.
+#
+# Override the login if you are reusing this elsewhere:
+#     make build LOGIN=someone
+#
+# NOTE the underscore in the image names and the hyphen in the node
+# names. Docker tags allow underscores; GNS3 node names must be
+# RFC 1123 hostnames (letters, digits, hyphens), so they differ on
+# purpose and both are correct.
+# -------------------------------------------------------------
+
+LOGIN      ?= hel-magh
+HOST_IMG   := host_$(LOGIN):latest
+ROUTER_IMG := routeur_$(LOGIN):latest
+PROJECT    := p1.gns3project
+
+.DEFAULT_GOAL := help
+.PHONY: help build verify save load clean re
+
+help:
+	@echo "P1 - Docker images for the BADASS GNS3 topology"
+	@echo
+	@echo "  make build     build both images with the tags the project needs"
+	@echo "  make verify    check those tags against $(PROJECT)"
+	@echo "  make save      pack both images into images.tar.gz (offline import)"
+	@echo "  make load      load images.tar.gz back into Docker"
+	@echo "  make clean     remove both images from Docker"
+	@echo "  make re        clean, then build"
+	@echo
+	@echo "  images: $(HOST_IMG)  $(ROUTER_IMG)"
+
+build:
+	docker build -t $(HOST_IMG)   host
+	docker build -t $(ROUTER_IMG) router
+	@$(MAKE) --no-print-directory verify
+
+# Fails loudly if the images Docker holds are not the ones the
+# exported topology asks for. This is the single most common reason
+# an imported project refuses to start, and the error GNS3 shows
+# never mentions images.
+verify:
+	@want=$$(mktemp); have=$$(mktemp); \
+	unzip -p $(PROJECT) project.gns3 \
+		| grep -o '"image": "[^"]*"' \
+		| sed 's/.*: "//; s/"$$//' | sort -u > $$want; \
+	docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null \
+		| grep -E "^(host|routeur)_$(LOGIN):" | sort -u > $$have || true; \
+	if diff -q $$want $$have >/dev/null 2>&1; then \
+		echo "OK - Docker matches $(PROJECT):"; \
+		sed 's/^/   /' $$want; rm -f $$want $$have; \
+	else \
+		echo "MISMATCH between $(PROJECT) and your Docker images"; \
+		echo "  < wanted by the project   > present in Docker"; \
+		diff $$want $$have | sed 's/^/   /'; \
+		rm -f $$want $$have; \
+		exit 1; \
+	fi
+
+# Optional. Only needed for an import on a machine with no network.
+# Do NOT commit the result: a rebuilt image is a new 60 MB object and
+# git keeps every version forever. See README.md.
+save:
+	docker save $(HOST_IMG) $(ROUTER_IMG) | gzip > images.tar.gz
+	@du -h images.tar.gz
+
+load:
+	docker load -i images.tar.gz
+
+clean:
+	-docker rmi $(HOST_IMG) $(ROUTER_IMG)
+
+re: clean build

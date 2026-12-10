@@ -1,3 +1,6 @@
 .idea
 *.gns3_backup
 .DS_Store
+# Docker image archives are reproducible from the Dockerfiles via
+# `make build`, and a committed one costs ~60 MB of history forever.
+*.tar.gz

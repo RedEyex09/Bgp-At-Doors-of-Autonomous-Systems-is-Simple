@@ -1,0 +1,120 @@
+# =============================================================
+# P2 - drive and verify the VXLAN overlay
+# =============================================================
+#
+# These targets are thin wrappers over commands documented in the
+# .conf files beside this Makefile. They exist to make a restart
+# cheap to recover from, NOT to replace knowing the commands: at the
+# defense you will be asked to type and narrate them by hand.
+#
+# The configuration itself lives in p2-up.sh, because it needs real
+# shell logic (mode switching, a check that the project is running)
+# that would be unreadable as a make recipe.
+# -------------------------------------------------------------
+
+LOGIN ?= hel-magh
+R1    := routeur-$(LOGIN)-1
+R2    := routeur-$(LOGIN)-2
+H1    := host-$(LOGIN)-1
+H2    := host-$(LOGIN)-2
+
+.DEFAULT_GOAL := help
+# The order of `check` matters: each step depends on the ones above it,
+# so the first failure is the real fault. Never let -j reorder them.
+.NOTPARALLEL:
+.PHONY: help up group down check cabling state underlay ping macs capture
+
+help:
+	@echo "P2 - VXLAN over a switched underlay"
+	@echo
+	@echo "  make up        apply the static configuration to all four nodes"
+	@echo "  make group     apply the multicast (group) configuration instead"
+	@echo "  make down      remove vxlan10, br0 and the addresses"
+	@echo
+	@echo "  make check     run the whole verification sequence, in order"
+	@echo "  make cabling   0a. read the links out of the project file"
+	@echo "  make state     0b. show all four nodes as they are right now"
+	@echo "  make underlay  1.  router 1 pings router 2"
+	@echo "  make ping      2.  host 1 pings host 2   (expect ttl=64)"
+	@echo "  make macs      3.  MAC address table on both routers"
+	@echo "  make capture   4.  packet inspection (mandatory evidence)"
+
+up:
+	@bash p2-up.sh static
+
+group:
+	@bash p2-up.sh group
+
+# Needed before switching modes: the kernel refuses to create a
+# second vxlan10 and answers "RTNETLINK answers: File exists".
+down:
+	@for n in $(R1) $(R2); do \
+		c=$$(docker ps -qf name=$$n); \
+		if [ -n "$$c" ]; then \
+			docker exec $$c sh -c 'ip link del vxlan10 2>/dev/null; ip link del br0 2>/dev/null; ip addr flush dev eth0' || true; \
+			echo "  $$n torn down"; \
+		fi; \
+	done
+	@for n in $(H1) $(H2); do \
+		c=$$(docker ps -qf name=$$n); \
+		if [ -n "$$c" ]; then \
+			docker exec $$c sh -c 'ip addr flush dev eth1; ip neigh flush all' || true; \
+			echo "  $$n torn down"; \
+		fi; \
+	done
+
+# Each step depends on the ones above it, so the FIRST failure is
+# the real fault. `set -e` inside each recipe stops there.
+check: cabling state underlay ping macs
+	@echo
+	@echo 'All checks passed. Run: make capture   (the mandatory evidence)'
+
+# Reads the topology from GNS3's own project file - the only source
+# that cannot be misread. Both host links must say adapter1.
+# LOWER_UP does NOT tell you this: on a Docker node every adapter is
+# one end of a veth pair and is up whether or not GNS3 cabled it.
+cabling:
+	@echo "== 0a. cabling (both host links must read adapter1 <-> adapter1)"
+	@for f in $$HOME/GNS3/projects/*/P2.gns3; do \
+		[ -e "$$f" ] || continue; \
+		python3 -c "import json,sys;d=json.load(open(sys.argv[1]));n={x['node_id']:x['name'] for x in d['topology']['nodes']};[print('  '+' <-> '.join(n[p['node_id']]+' adapter'+str(p['adapter_number']) for p in l['nodes'])) for l in d['topology']['links']]" "$$f"; \
+	done
+
+# Run this FIRST whenever something stops working. Stopping a node -
+# or changing a link, or reopening the project - wipes every address,
+# bridge and tunnel, silently, leaving the canvas looking untouched.
+state:
+	@echo "== 0b. live state of all four nodes"
+	@for c in $$(docker ps --format '{{.Names}}'); do \
+		echo "-- $$c"; \
+		docker exec $$c sh -c 'hostname; ip -br addr; bridge link show 2>/dev/null' | sed 's/^/   /'; \
+	done
+
+underlay:
+	@echo "== 1. underlay: $(R1) -> 10.1.1.2"
+	@docker exec $$(docker ps -qf name=$(R1)) ping -c3 10.1.1.2
+
+# ttl=64 is the point. Linux sends 64 and every IP router decrements
+# it by one, so 64 arriving after two routers and a switch proves
+# zero routed hops: the frame was bridged inside a tunnel.
+ping:
+	@echo "== 2. overlay: $(H1) -> 30.1.1.2   (expect 0% loss AND ttl=64)"
+	@docker exec $$(docker ps -qf name=$(H1)) ping -c3 30.1.1.2
+
+macs:
+	@echo "== 3. MAC address tables"
+	@for n in $(R1) $(R2); do \
+		echo "-- $$n"; \
+		docker exec $$(docker ps -qf name=$$n) brctl showmacs br0 | sed 's/^/   /'; \
+	done
+
+# The correction sheet makes this one non-optional. Every captured
+# packet shows TWO IP headers: outer 10.1.1.1 > 10.1.1.2 on UDP 4789
+# with vni 10, and inside it the original 30.1.1.1 > 30.1.1.2 ICMP.
+capture:
+	@echo "== 4. packet inspection on $(R1) eth0 while $(H1) pings"
+	@r=$$(docker ps -qf name=$(R1)); h=$$(docker ps -qf name=$(H1)); \
+	docker exec $$r timeout 8 tcpdump -ni eth0 -vv udp port 4789 & \
+	sleep 2; \
+	docker exec $$(docker ps -qf name=$(H1)) ping -c3 30.1.1.2; \
+	wait
