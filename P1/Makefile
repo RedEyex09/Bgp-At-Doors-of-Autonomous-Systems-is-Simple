@@ -26,7 +26,7 @@ PROJECT    := p1.gns3project
 
 # 42 convention: a bare `make` does the main thing. Here that is a build.
 .DEFAULT_GOAL := all
-.PHONY: all help build verify save load clean re
+.PHONY: all help build verify test save load clean re
 
 # `all` is what a bare `make` runs. It is an alias for `build`, which is
 # the only thing P1 produces.
@@ -71,6 +71,37 @@ verify:
 		rm -f $$want $$have; \
 		exit 1; \
 	fi
+
+# A fast, offline check of everything that does NOT need GNS3: the files
+# the subject asks for, the image tags, and what is actually inside the
+# two images. It does not replace the clean-slate import rehearsal in
+# README.md, which is the only test that proves an evaluator can run this.
+test: verify
+	@echo
+	@echo "== files the subject asks for"
+	@for f in host/Dockerfile router/Dockerfile router/daemons \
+	          router/docker-start Makefile README.md $(PROJECT); do \
+		if [ -e "$$f" ]; then echo "   ok       $$f"; \
+		else echo "   MISSING  $$f"; exit 1; fi; \
+	done
+	@c=$$(ls *.conf 2>/dev/null | wc -l); \
+	if [ "$$c" -ge 2 ]; then echo "   ok       $$c commented .conf files"; \
+	else echo "   MISSING  a commented .conf per equipment (found $$c)"; exit 1; fi
+	@echo
+	@echo "== inside $(HOST_IMG)"
+	@docker run --rm $(HOST_IMG) busybox 2>&1 | head -1 | sed 's/^/   /'
+	@docker run --rm $(HOST_IMG) sh -c 'command -v ip; command -v ping; command -v tcpdump' | sed 's/^/   /'
+	@echo "   -- addresses (only lo = no IP configured by default):"
+	@docker run --rm $(HOST_IMG) ip -br addr | sed 's/^/      /'
+	@echo
+	@echo "== inside $(ROUTER_IMG)"
+	@echo "   -- daemons the subject requires:"
+	@docker run --rm $(ROUTER_IMG) grep -E '^(bgpd|ospfd|isisd)=' /etc/frr/daemons | sed 's/^/      /'
+	@docker run --rm $(ROUTER_IMG) sh -c 'command -v vtysh; command -v ip; command -v brctl; command -v tcpdump' | sed 's/^/   /'
+	@echo "   -- addresses (only lo = no IP configured by default):"
+	@docker run --rm $(ROUTER_IMG) ip -br addr | sed 's/^/      /'
+	@echo
+	@echo "Images are sound. Now the real test: the clean-slate import in README.md."
 
 # Optional. Only needed for an import on a machine with no network.
 # Do NOT commit the result: a rebuilt image is a new 60 MB object and
