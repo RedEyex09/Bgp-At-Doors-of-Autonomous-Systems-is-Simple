@@ -82,7 +82,21 @@ save:
 load:
 	docker load -i images.tar.gz
 
+# Docker refuses to delete an image while ANY container references it,
+# running or merely stopped. GNS3 nodes are containers, and stopping a
+# node is not enough - the container survives until the project is
+# closed. So check first and say that, rather than letting Docker
+# print two lines about "conflict" and image IDs nobody can read.
 clean:
+	@if docker ps -a --format '{{.Names}}' | grep -q '^GNS3\.'; then \
+		echo "Cannot remove the images: GNS3 containers still reference them."; \
+		echo; \
+		docker ps -a --format '   {{.Names}}  [{{.Status}}]' | grep '^   GNS3\.'; \
+		echo; \
+		echo "Close the project in GNS3 (File > Close project). Stopping the"; \
+		echo "nodes is not enough - a stopped container still holds its image."; \
+		exit 1; \
+	fi
 	-docker rmi $(HOST_IMG) $(ROUTER_IMG)
 
 re: clean build
