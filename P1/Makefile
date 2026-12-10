@@ -24,12 +24,18 @@ HOST_IMG   := host_$(LOGIN):latest
 ROUTER_IMG := routeur_$(LOGIN):latest
 PROJECT    := p1.gns3project
 
-.DEFAULT_GOAL := help
-.PHONY: help build verify save load clean re
+# 42 convention: a bare `make` does the main thing. Here that is a build.
+.DEFAULT_GOAL := all
+.PHONY: all help build verify save load clean re
+
+# `all` is what a bare `make` runs. It is an alias for `build`, which is
+# the only thing P1 produces.
+all: build
 
 help:
 	@echo "P1 - Docker images for the BADASS GNS3 topology"
 	@echo
+	@echo "  make           same as 'make all', which is 'make build'"
 	@echo "  make build     build both images with the tags the project needs"
 	@echo "  make verify    check those tags against $(PROJECT)"
 	@echo "  make save      pack both images into images.tar.gz (offline import)"

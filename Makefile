@@ -6,11 +6,16 @@
 # -------------------------------------------------------------
 
 .DEFAULT_GOAL := help
-.PHONY: help build verify up group down check capture
+.PHONY: all help build verify up group down check capture
+
+# At the root `all` means "build the images", because that is the one thing
+# every part depends on. It does not touch a running lab.
+all: build
 
 help:
 	@echo "BADASS - Bgp At Doors of Autonomous Systems is Simple"
 	@echo
+	@echo "  make           same as 'make all' = 'make build'"
 	@echo "  make build     build the Docker images  (P1 - also used by P2 and P3)"
 	@echo "  make verify    check the image tags against the P1 project file"
 	@echo

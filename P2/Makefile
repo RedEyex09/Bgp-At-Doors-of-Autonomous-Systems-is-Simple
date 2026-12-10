@@ -18,15 +18,22 @@ R2    := routeur-$(LOGIN)-2
 H1    := host-$(LOGIN)-1
 H2    := host-$(LOGIN)-2
 
-.DEFAULT_GOAL := help
+# 42 convention: a bare `make` does the main thing. Here that is: bring the
+# overlay up, then prove it works. If the project is not started in GNS3,
+# `up` stops with a clear message rather than failing obscurely.
+.DEFAULT_GOAL := all
 # The order of `check` matters: each step depends on the ones above it,
 # so the first failure is the real fault. Never let -j reorder them.
 .NOTPARALLEL:
-.PHONY: help build up group down check cabling state underlay ping macs capture
+.PHONY: all help build up group down check cabling state underlay ping macs capture
+
+# `all` is what a bare `make` runs: configure, then verify.
+all: up check
 
 help:
 	@echo "P2 - VXLAN over a switched underlay"
 	@echo
+	@echo "  make           same as 'make all' = 'make up' then 'make check'"
 	@echo "  make build     build the images (delegates to P1 - none are built here)"
 	@echo "  make up        apply the static configuration to all four nodes"
 	@echo "  make group     apply the multicast (group) configuration instead"
