@@ -22,11 +22,12 @@ H2    := host-$(LOGIN)-2
 # The order of `check` matters: each step depends on the ones above it,
 # so the first failure is the real fault. Never let -j reorder them.
 .NOTPARALLEL:
-.PHONY: help up group down check cabling state underlay ping macs capture
+.PHONY: help build up group down check cabling state underlay ping macs capture
 
 help:
 	@echo "P2 - VXLAN over a switched underlay"
 	@echo
+	@echo "  make build     build the images (delegates to P1 - none are built here)"
 	@echo "  make up        apply the static configuration to all four nodes"
 	@echo "  make group     apply the multicast (group) configuration instead"
 	@echo "  make down      remove vxlan10, br0 and the addresses"
@@ -38,6 +39,14 @@ help:
 	@echo "  make ping      2.  host 1 pings host 2   (expect ttl=64)"
 	@echo "  make macs      3.  MAC address table on both routers"
 	@echo "  make capture   4.  packet inspection (mandatory evidence)"
+
+# Part 2 introduces NO image of its own. It reuses host_$(LOGIN) and
+# routeur_$(LOGIN) exactly as P1 built them - every command in the .conf
+# files runs inside an already-running container, so nothing here changes
+# an image. This target delegates rather than duplicating the Dockerfiles,
+# which would mean three copies drifting apart the first time one changes.
+build:
+	@$(MAKE) --no-print-directory -C ../P1 build
 
 up:
 	@bash p2-up.sh static

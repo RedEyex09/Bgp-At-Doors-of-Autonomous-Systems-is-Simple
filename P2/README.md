@@ -57,8 +57,14 @@ Part 1 built them. Everything new here is configuration applied to
 already-running containers. If you have not produced them yet:
 
 ```sh
-cd ../P1 && sh build.sh
+make build        # from inside P2/ — delegates to P1
 ```
+
+There is deliberately no `host/` or `router/` folder here. The Dockerfiles
+live once, in `P1/`, because **Part 2 builds no image of its own**: every
+command in the `.conf` files runs inside a container that is already
+running. Copying them into each part would mean three copies drifting
+apart the first time one of them changes.
 
 **2. Import the topology.**
 
