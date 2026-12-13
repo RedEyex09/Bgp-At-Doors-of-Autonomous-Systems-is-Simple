@@ -1,12 +1,18 @@
 # =============================================================
 # BADASS - Bgp At Doors of Autonomous Systems is Simple
 # =============================================================
-# Convenience entry points. Each part has its own Makefile with the
-# full set of targets; run `make -C P1 help` or `make -C P2 help`.
+# Convenience entry points only. Each part has its own Makefile holding the
+# real targets and the explanations:
+#
+#     make -C P1 help     make -C P2 help     make -C P3 help
+#
+# P2 and P3 both define up / down / check / capture, so those names are not
+# repeated here - a bare `make check` would be ambiguous about which part it
+# meant. Use `make p2` and `make p3`, or go into the part's own Makefile.
 # -------------------------------------------------------------
 
 .DEFAULT_GOAL := help
-.PHONY: all help build verify up group down check capture
+.PHONY: all help build verify p1 p2 p3
 
 # At the root `all` means "build the images", because that is the one thing
 # every part depends on. It does not touch a running lab.
@@ -16,20 +22,24 @@ help:
 	@echo "BADASS - Bgp At Doors of Autonomous Systems is Simple"
 	@echo
 	@echo "  make           same as 'make all' = 'make build'"
-	@echo "  make build     build the Docker images  (P1 - also used by P2 and P3)"
-	@echo "  make verify    check the image tags against the P1 project file"
+	@echo "  make build     build the Docker images  (P1 - P2 and P3 reuse them)"
+	@echo "  make verify    check those tags against the P1 project file"
 	@echo
-	@echo "  make up        apply the P2 configuration, static mode"
-	@echo "  make group     apply the P2 configuration, multicast mode"
-	@echo "  make down      tear the P2 configuration back down"
-	@echo "  make check     run the P2 verification sequence"
-	@echo "  make capture   produce the mandatory P2 packet capture"
+	@echo "  make p1        P1: build the images and verify the tags"
+	@echo "                 (make -C P1 test also inspects what is inside them)"
+	@echo "  make p2        P2: bring the VXLAN overlay up, then verify it"
+	@echo "  make p3        P3: apply all five EVPN layers, then verify them"
 	@echo
 	@echo "  make -C P1 help     every P1 target"
-	@echo "  make -C P2 help     every P2 target"
+	@echo "  make -C P2 help     every P2 target  (up, group, down, check, capture)"
+	@echo "  make -C P3 help     every P3 target  (the five layers and their gates)"
 
 build verify:
 	@$(MAKE) --no-print-directory -C P1 $@
 
-up group down check capture:
-	@$(MAKE) --no-print-directory -C P2 $@
+p1:
+	@$(MAKE) --no-print-directory -C P1 all
+p2:
+	@$(MAKE) --no-print-directory -C P2 all
+p3:
+	@$(MAKE) --no-print-directory -C P3 all
