@@ -1,0 +1,36 @@
+# host-hel-magh-1 -- Part 1 end device
+# image: host_hel-magh:latest, built from host/Dockerfile
+#
+# Nothing is configured here. The subject requires that no IP address be set
+# by default, so all the addressing happens in P2 and P3. What follows is what
+# the node is made of and how I checked it.
+
+# Base is alpine:3.20. The subject allows busybox "or an equivalent solution",
+# and Alpine's userland already is busybox - sh, ls and ping are symlinks into
+# the one binary - so that requirement costs nothing. Staying small helps as
+# well, since P3 ends up running seven nodes at once.
+
+# Added packages:
+#   iproute2   busybox's cut-down `ip` cannot do `ip link add type vxlan`, or
+#              bridges at all, and P2 needs both
+#   iputils    busybox ping has no -c, -s or -I
+#   tcpdump    so a capture can be taken on the host itself, not only on the
+#              router that claims to have forwarded something
+# One apk call, --no-cache, so the package index is not left in the image.
+
+# 2 adapters. P1 only touches eth0, but P2 cables the host on eth1, and GNS3
+# will not raise the adapter count of a node that already exists. Easier to
+# set it now than to rebuild the topology later.
+
+# CMD ["/bin/sh"] puts the shell on PID 1. The GNS3 console attaches to PID 1,
+# so that is what makes it an interactive prompt rather than a log stream.
+
+# The node name and the image tag differ on purpose: host-hel-magh-1 against
+# host_hel-magh:latest. GNS3 3.0 validates node names as RFC 1123 hostnames
+# and refuses the underscore. Docker tags allow it.
+
+# Checked in the console:
+#   hostname      -> host-hel-magh-1
+#   busybox       -> BusyBox v1.36.x
+#   ip -br link   -> eth0 and eth1, each with a MAC
+#   ip -br addr   -> no IPv4 on either

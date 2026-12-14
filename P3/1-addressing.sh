@@ -1,5 +1,4 @@
 #!/bin/bash
-# ---------------------------------------------------------------------------
 # P3 layer 1 - interface addressing.
 #
 # Everything goes through vtysh rather than `ip addr add`. An address set with
@@ -8,8 +7,7 @@
 # router with a complete routing configuration and no addresses to run it on.
 # Both in vtysh means one `write memory` persists the lot.
 #
-# GATE AFTER THIS:  make -C P3 check-addr
-# ---------------------------------------------------------------------------
+# Check it with:  make -C P3 check-addr
 set -eu
 cd "$(dirname "$0")" && . ./_lib.sh
 

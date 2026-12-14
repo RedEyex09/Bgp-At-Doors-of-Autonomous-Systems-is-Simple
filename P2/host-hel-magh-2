@@ -1,0 +1,22 @@
+# host-hel-magh-2 -- Part 2 overlay host, the far end
+# image: host_hel-magh:latest, unchanged from Part 1
+
+# Mirror of host-hel-magh-1. Same subnet, same lack of a gateway, same
+# ignorance of the tunnel it is talking through.
+
+# On eth1 for the same reason as host 1. Worth being careful here: this node
+# was originally cabled on eth0 while the address sat on eth1, and the result
+# was a ping that failed with every single router-side check passing. The
+# address was fine, the tunnel was fine, the cable was on the wrong port.
+# `ip -br addr` and the cabling in the project file have to agree.
+ip addr add 30.1.1.2/24 dev eth1
+ip link set eth1 up
+
+# eth0 is unused in this topology.
+
+# Checked:
+#   ping -c3 30.1.1.1   ->  0% loss, ttl=64
+#   ip neigh show       ->  30.1.1.1 resolved to host-hel-magh-1's MAC
+#   tcpdump -ni eth1    ->  plain ARP and ICMP, no sign of any encapsulation.
+#                           Which is correct: the wrapping happens one hop
+#                           away, on the router, not here.

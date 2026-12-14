@@ -1,0 +1,55 @@
+# routeur-hel-magh-4 -- Part 3 leaf, VTEP for host-hel-magh-3
+# image: routeur_hel-magh:latest, the same one P1 built
+#
+# Mirror of routeur-hel-magh-2, same as leaf 3. Loopback 1.1.1.4, fabric
+# address 10.1.1.10/30 facing the spine's eth2.
+#
+# This is the leaf worth adding last and watching, because it demonstrates the
+# claim route reflection makes: bringing it up required configuring this box
+# and nothing else. No existing leaf was touched, and the spine only gained
+# its own three lines for the new session. In Part 2's static mode every
+# existing VTEP would have needed a new `remote`.
+
+# ====== FRR ======
+
+interface lo
+ ip address 1.1.1.4/32
+!
+interface eth0
+ ip address 10.1.1.10/30
+ ip ospf network point-to-point
+!
+router ospf
+ ospf router-id 1.1.1.4
+ network 1.1.1.4/32 area 0
+ network 10.1.1.8/30 area 0
+!
+router bgp 1
+ bgp router-id 1.1.1.4
+ no bgp default ipv4-unicast
+ neighbor 1.1.1.1 remote-as 1
+ neighbor 1.1.1.1 update-source lo
+ !
+ address-family l2vpn evpn
+  neighbor 1.1.1.1 activate
+  advertise-all-vni
+ exit-address-family
+!
+
+# ====== kernel objects, not persisted ======
+# Re-run ./3-vtep.sh after any restart.
+ip link add vxlan10 type vxlan id 10 dstport 4789 local 1.1.1.4 nolearning
+ip link add br0 type bridge
+ip link set br0 up
+ip link set eth1 up
+ip link set eth1 master br0
+ip link set vxlan10 up
+ip link set vxlan10 master br0
+ip link set vxlan10 type bridge_slave neigh_suppress on learning off
+
+# Checked:
+#   show ip ospf neighbor        1.1.1.1, Full/-
+#   show bgp l2vpn evpn summary  1.1.1.1 Established
+#   show evpn vni                VNI 10, L2, vxlan10, br0, 2 remote VTEPs
+#   show bgp l2vpn evpn          3 type-3 routes, RT:1:10 ET:8
+#   ping from host-hel-magh-3    0% loss, ttl=64

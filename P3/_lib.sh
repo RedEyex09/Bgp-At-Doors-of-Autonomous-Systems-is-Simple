@@ -1,8 +1,6 @@
-# ---------------------------------------------------------------------------
 # Shared helpers for the Part 3 stage scripts. Sourced, never executed.
 #
 # Override the login if you are reusing this:   LOGIN=someone bash 2-ospf.sh
-# ---------------------------------------------------------------------------
 LOGIN="${LOGIN:-hel-magh}"
 
 SPINE=1

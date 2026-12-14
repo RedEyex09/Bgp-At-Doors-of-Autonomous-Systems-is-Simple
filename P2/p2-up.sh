@@ -1,8 +1,7 @@
 #!/bin/bash
-# ---------------------------------------------------------------------------
 # Restore the Part 2 runtime configuration after a GNS3 stop/start.
 #
-# WHY THIS EXISTS
+# Why this exists
 #   Nothing configured with `ip` is written to a file. It lives in the
 #   kernel's network namespace for that running container. Stopping a node
 #   destroys the namespace, and the container comes back from the image
@@ -12,9 +11,9 @@
 #   settings, or closing and reopening the project all restart nodes -
 #   silently. The canvas looks identical afterwards.
 #
-# WHAT THIS IS NOT
+# What this is not
 #   A substitute for knowing the commands. Every line below is explained
-#   in the .conf files beside this script, and at the defense you will be
+#   in the config files beside this script, and at the defense you will be
 #   asked to type and narrate them by hand. Use this to get back to a
 #   working state quickly, not to avoid understanding it.
 #
@@ -25,7 +24,6 @@
 #
 #   Running it twice prints "File exists" errors from ip addr/link add.
 #   That is harmless: it means the object was already there.
-# ---------------------------------------------------------------------------
 
 MODE="${1:-static}"
 

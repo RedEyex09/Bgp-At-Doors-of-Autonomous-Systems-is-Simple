@@ -1,0 +1,27 @@
+# host-hel-magh-1 -- Part 3 overlay host, behind routeur-hel-magh-2
+# image: host_hel-magh:latest, the same one P1 built
+
+# Three hosts, one subnet, no gateway on any of them. All three believe they
+# share a single cable. Producing that illusion across a routed fabric is the
+# entire assignment, and the fact that this file is three lines long is the
+# evidence that it worked - nothing about VXLAN, BGP or OSPF reaches this far.
+
+# eth1 because that is where the cabling table puts the leaf. eth0 is unused.
+ip addr add 20.1.1.1/24 dev eth1
+ip link set eth1 up
+
+# Checked:
+#   ping -c3 20.1.1.2 and 20.1.1.3   ->  0% loss, ttl=64 to both
+#
+#     ttl=64 is the result that matters. Linux sends 64 and every routed hop
+#     takes one off. The spine's own loopbacks answer at 63 because reaching
+#     them is routing; these answer at 64 after crossing a leaf, the spine and
+#     a second leaf. Zero decrements means zero routed hops, so the frames
+#     were bridged inside a tunnel the whole way.
+#
+#   ip route       ->  20.1.1.0/24 dev eth1, nothing else. No default route,
+#                      so there is nowhere else the ping could have gone.
+#   ip neigh show  ->  both other hosts resolved to their real MACs. Those
+#                      came back through ARP suppression on the leaf, answered
+#                      from what EVPN had already distributed rather than by
+#                      flooding the request across the fabric.

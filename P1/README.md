@@ -23,7 +23,7 @@ you find out now rather than when a node refuses to start:
 
 ```sh
 make verify
-# OK - Docker matches p1.gns3project:
+# OK - Docker matches P1.gns3project:
 #    host_hel-magh:latest
 #    routeur_hel-magh:latest
 ```
@@ -44,7 +44,7 @@ choose the existing image, and set:
 
 **3. Import the topology.**
 
-*File → Import portable project → `P1/p1.gns3project`*. Not "Open" — a
+*File → Import portable project → `P1/P1.gns3project`*. Not "Open" — a
 `.gns3project` must be imported.
 
 **4. Start both nodes and open each console.**
@@ -54,7 +54,7 @@ choose the existing image, and set:
 ```
 host-hel-magh-1    hostname      -> host-hel-magh-1
                    busybox       -> BusyBox v1.36.x
-                   ip -br link   -> eth0/eth1 up, MACs, NO addresses
+                   ip -br link   -> eth0/eth1 up, MACs, no addresses
 
 routeur-hel-magh-1 hostname                -> routeur-hel-magh-1
                    vtysh -c "show version" -> FRRouting 10.7.1
@@ -75,17 +75,17 @@ router/Dockerfile     routing image (Debian + FRRouting)
 router/daemons        which FRR daemons start: bgpd, ospfd, isisd
 router/docker-start   container entry point; starts FRR, keeps PID 1 alive
 build.sh              wrapper around `make build`, kept for convenience
-images.tar.gz         the same two images, pre-built, for offline import
-p1.gns3project        the exported topology (Zip)
-*.conf                commented configuration, one file per equipment
+P1.gns3project        the exported topology (Zip)
+host-hel-magh-1       commented configuration for that node
+routeur-hel-magh-1    commented configuration for that node
 ```
 
 ### A note on `images.tar.gz`
 
-It is kept because it is already in this repository's git history, so
-deleting it would not make a clone any smaller — the only thing it still
-buys is an import that needs no network.
+It is not in this repository, and `.gitignore` keeps it that way. A
+committed one costs about 60 MB of history forever, and the images are
+reproducible from the two Dockerfiles anyway — that is the whole reason
+`build.sh` and `make build` exist.
 
-**If you rebuild the images, do not commit a new tarball.** `build.sh`
-covers that case, and a second 60 MB blob would be added to history
-permanently.
+`make save` still writes it locally if you want an import that needs no
+network, and `make load` reads it back. Just do not commit the result.

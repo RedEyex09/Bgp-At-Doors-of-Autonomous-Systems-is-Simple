@@ -1,0 +1,66 @@
+# routeur-hel-magh-1 -- Part 1 router
+# image: routeur_hel-magh:latest, built from router/Dockerfile
+# base:  debian:bookworm-slim plus FRRouting from deb.frrouting.org
+#
+# No addresses here either, for the same reason as the host. This documents
+# the image and the daemon setup, which is all Part 1 actually asks for.
+
+# Why FRR and not Quagga. The subject says "zebra or quagga". FRR is what
+# Quagga became, and its core daemon is still called zebra, so `show daemons`
+# satisfies that wording directly. It is also the only one of the two that
+# speaks BGP EVPN, and Part 3 needs that - picking Quagga would mean building
+# the image twice.
+
+# Added packages:
+#   frr, frr-pythontools   the routing stack
+#   iproute2               `ip link add type vxlan` in P2 and P3
+#   bridge-utils           for `brctl showmacs br0`, which is the command the
+#                          subject's own Part 2 screenshots use
+#   tcpdump                capturing the encapsulated traffic is mandatory
+#   iputils-ping           underlay reachability tests
+#   busybox                asked for by the subject
+#
+# All in a single RUN, with the apt lists removed in that same layer. Removing
+# them in a later layer would not help: each layer is stored on its own, so the
+# files would still be sitting in the layer that created them.
+
+# 4 adapters. P1 uses one, P2 uses two, and the P3 spine needs three links to
+# its leaves. Sized for the last topology because the count cannot be changed
+# afterwards.
+
+# --- daemons (router/daemons, baked into the image) ---
+#   bgpd=yes    subject: "The service BGPD active and configured"
+#   ospfd=yes   subject: "The service OSPFD active and configured"
+#   isisd=yes   subject: "An IS-IS routing engine service". It only has to be
+#               present and running. Nothing ever configures it, because Part 3
+#               requires OSPF as the underlay IGP.
+# zebra and staticd have no line at all - from FRR 8 on they always start, and
+# so does mgmtd.
+#
+# vtysh_enable=yes gives the single CLI, and it makes `write memory` put every
+# daemon's config into /etc/frr/frr.conf instead of one file per daemon.
+
+# --- persistence ---
+# VOLUME ["/etc/frr"] makes GNS3 keep that directory in the project folder,
+# per node. Without it `write memory` writes to the container's writable layer
+# and loses everything the moment the node stops.
+#
+# To confirm it is actually working, the export should contain the file:
+#   unzip -l P3/P3.gns3project | grep frr
+#
+# It does not cover interfaces made with `ip link add`, though. vxlan10 and br0
+# are kernel objects FRR does not own and nothing writes them down, so they die
+# on every node restart. True in P2 and P3 both.
+
+# --- PID 1 ---
+# CMD ["/bin/sh", "-c", "/usr/lib/frr/docker-start & exec /bin/sh"]
+#
+# FRR starts in the background, then exec replaces the wrapper so the
+# interactive shell ends up as PID 1. Without the exec the console would
+# attach to FRR's log stream and typing would do nothing.
+
+# Checked in the console:
+#   hostname                 -> routeur-hel-magh-1
+#   vtysh -c "show version"  -> FRRouting 10.7.1
+#   vtysh -c "show daemons"  -> mgmtd zebra ospfd bgpd isisd staticd
+#   ip -br addr              -> eth0..eth3 present, no IPv4 addresses

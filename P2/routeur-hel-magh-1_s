@@ -1,0 +1,89 @@
+# routeur-hel-magh-1 -- Part 2 VTEP, static mode (_s)
+# image: routeur_hel-magh:latest, unchanged from Part 1
+#
+# Two modes are delivered for Part 2. This is the one with the peer typed in
+# by hand; routeur-hel-magh-1_g is the same device using multicast instead.
+# Run one or the other, never both - see the note at the bottom.
+
+# What this device does: it joins two separate physical segments into one
+# broadcast domain. host-hel-magh-1 and host-hel-magh-2 are both in
+# 30.1.1.0/24 but they are not on the same wire - there are two routers and a
+# switch in between. This router wraps the hosts' Ethernet frames in UDP,
+# sends them over the 10.1.1.0/24 underlay, and the far router unwraps them.
+
+# Interfaces:
+#   eth0  10.1.1.1/24   underlay, faces switch-hel-magh. The peer VTEP sends
+#                       its encapsulated frames to this address.
+#   eth1  no address     overlay, faces host-hel-magh-1. Bridge port only.
+
+# --- underlay ---
+# This is the address the other router sends UDP to. Without it the tunnel has
+# no path to ride on and no source address to use.
+ip addr add 10.1.1.1/24 dev eth0
+ip link set eth0 up
+
+# eth1 goes up but gets no address. A bridge port carries other machines'
+# frames through; it is not an endpoint. Put an address on it and the kernel
+# starts trying to terminate traffic that was only passing over the bridge.
+ip link set eth1 up
+
+# --- the vxlan interface ---
+#   id 10          the VNI. Labels which overlay a frame belongs to and rides
+#                  in every encapsulated packet. 24 bits, so about 16.7M
+#                  segments against VLAN's 4094. Both ends must match - a
+#                  mismatch gives complete silence and no error whatsoever.
+#   remote         static mode: the one peer VTEP, typed in. Anything the
+#                  bridge needs to flood (broadcast, unknown unicast,
+#                  multicast - "BUM" traffic) goes as unicast to this address.
+#                  n VTEPs need n-1 entries each and every new router means
+#                  editing all the existing ones, which is exactly the problem
+#                  Part 3 hands to BGP EVPN.
+#   dstport 4789   the IANA port from RFC 7348. Always worth setting: Linux's
+#                  own default is 8472, picked before the standard existed, so
+#                  leaving it off gives you a tunnel that only works between
+#                  two Linux boxes that both guessed the same way.
+#   dev eth0       where the outer packets leave by. Also fixes the source
+#                  address and the MTU - the tunnel gets this interface's MTU
+#                  minus the 50 bytes of wrapping.
+ip link add vxlan10 type vxlan id 10 remote 10.1.1.2 dstport 4789 dev eth0
+
+# --- the bridge (br0, name required by the subject) ---
+# A Linux bridge is a software Ethernet switch: it learns which MAC is on
+# which port by watching traffic and floods anything it has not learnt yet.
+# The trick is that br0 treats vxlan10 as an ordinary port, learning MACs on
+# it and flooding to it just like a physical interface. That is what stretches
+# the broadcast domain across the underlay.
+ip link add br0 type bridge
+ip link set br0 up
+
+# Both sides plugged in. Forgetting either of these two lines is the classic
+# Part 2 failure - everything reads as configured and nothing crosses.
+ip link set eth1    master br0
+ip link set vxlan10 master br0
+
+ip link set vxlan10 up
+
+# Checked:
+#   bridge link show
+#     eth1 and vxlan10 both "master br0 state forwarding"
+#
+#   ip -d link show vxlan10
+#     vxlan id 10 remote 10.1.1.2 dev eth0 dstport 4789, master br0
+#     The MTU is not 1450 here. GNS3 wires Docker nodes with veth pairs that
+#     come up at 65521, so the tunnel sits at 65471. The rule is "the lower
+#     device's MTU minus 50" - the difference is the check, not the number.
+#
+#   brctl showmacs br0
+#     the far host's MAC learnt on the vxlan10 port
+#
+#   tcpdump -ni eth0 -vv udp port 4789, while host 1 pings host 2
+#     two IP headers per packet: outer 10.1.1.1 > 10.1.1.2 on UDP 4789 with
+#     vni 10, and the original 30.1.1.1 > 30.1.1.2 ICMP inside it. This is the
+#     mandatory evidence for Part 2.
+
+# --- restarts ---
+# None of this survives one. `ip` writes to the kernel's network namespace,
+# not to a file, and stopping the node destroys the namespace. Moving a cable
+# or reopening the project restarts nodes too, quietly. ./p2-up.sh puts it all
+# back in one command. Run `make down` before switching between _s and _g, or
+# the leftover vxlan10 from the other mode is still there.

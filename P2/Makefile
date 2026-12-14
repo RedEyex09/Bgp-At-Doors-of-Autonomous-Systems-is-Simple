@@ -1,16 +1,13 @@
-# =============================================================
 # P2 - drive and verify the VXLAN overlay
-# =============================================================
 #
 # These targets are thin wrappers over commands documented in the
-# .conf files beside this Makefile. They exist to make a restart
-# cheap to recover from, NOT to replace knowing the commands: at the
+# config files beside this Makefile. They exist to make a restart
+# cheap to recover from, not to replace knowing the commands: at the
 # defense you will be asked to type and narrate them by hand.
 #
 # The configuration itself lives in p2-up.sh, because it needs real
 # shell logic (mode switching, a check that the project is running)
 # that would be unreadable as a make recipe.
-# -------------------------------------------------------------
 
 LOGIN ?= hel-magh
 R1    := routeur-$(LOGIN)-1
@@ -47,8 +44,8 @@ help:
 	@echo "  make macs      3.  MAC address table on both routers"
 	@echo "  make capture   4.  packet inspection (mandatory evidence)"
 
-# Part 2 introduces NO image of its own. It reuses host_$(LOGIN) and
-# routeur_$(LOGIN) exactly as P1 built them - every command in the .conf
+# Part 2 introduces no image of its own. It reuses host_$(LOGIN) and
+# routeur_$(LOGIN) exactly as P1 built them - every command in the config
 # files runs inside an already-running container, so nothing here changes
 # an image. This target delegates rather than duplicating the Dockerfiles,
 # which would mean three copies drifting apart the first time one changes.
@@ -87,7 +84,7 @@ check: cabling state underlay ping macs
 
 # Reads the topology from GNS3's own project file - the only source
 # that cannot be misread. Both host links must say adapter1.
-# LOWER_UP does NOT tell you this: on a Docker node every adapter is
+# LOWER_UP does not tell you this: on a Docker node every adapter is
 # one end of a veth pair and is up whether or not GNS3 cabled it.
 cabling:
 	@echo "== 0a. cabling (both host links must read adapter1 <-> adapter1)"
@@ -125,7 +122,7 @@ macs:
 	done
 
 # The correction sheet makes this one non-optional. Every captured
-# packet shows TWO IP headers: outer 10.1.1.1 > 10.1.1.2 on UDP 4789
+# packet shows two IP headers: outer 10.1.1.1 > 10.1.1.2 on UDP 4789
 # with vni 10, and inside it the original 30.1.1.1 > 30.1.1.2 ICMP.
 capture:
 	@echo "== 4. packet inspection on $(R1) eth0 while $(H1) pings"

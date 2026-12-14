@@ -1,12 +1,10 @@
-# =============================================================
 # P1 - build the two Docker images the GNS3 project references
-# =============================================================
 #
 # This Makefile is the implementation. build.sh is a thin wrapper
 # that calls `make build`, so either entry point works and the tags
 # are defined in exactly one place.
 #
-# The tags below MUST match what p1.gns3project references, because
+# The tags below have to match what P1.gns3project references, because
 # a portable project stores image NAMES, not images. `make verify`
 # compares the two and fails if they disagree.
 #
@@ -17,12 +15,12 @@
 # names. Docker tags allow underscores; GNS3 node names must be
 # RFC 1123 hostnames (letters, digits, hyphens), so they differ on
 # purpose and both are correct.
-# -------------------------------------------------------------
 
 LOGIN      ?= hel-magh
 HOST_IMG   := host_$(LOGIN):latest
 ROUTER_IMG := routeur_$(LOGIN):latest
-PROJECT    := p1.gns3project
+CONFIGS    := host-$(LOGIN)-1 routeur-$(LOGIN)-1
+PROJECT    := P1.gns3project
 
 # 42 convention: a bare `make` does the main thing. Here that is a build.
 .DEFAULT_GOAL := all
@@ -72,7 +70,7 @@ verify:
 		exit 1; \
 	fi
 
-# A fast, offline check of everything that does NOT need GNS3: the files
+# A fast, offline check of everything that does not need GNS3: the files
 # the subject asks for, the image tags, and what is actually inside the
 # two images. It does not replace the clean-slate import rehearsal in
 # README.md, which is the only test that proves an evaluator can run this.
@@ -84,9 +82,10 @@ test: verify
 		if [ -e "$$f" ]; then echo "   ok       $$f"; \
 		else echo "   MISSING  $$f"; exit 1; fi; \
 	done
-	@c=$$(ls *.conf 2>/dev/null | wc -l); \
-	if [ "$$c" -ge 2 ]; then echo "   ok       $$c commented .conf files"; \
-	else echo "   MISSING  a commented .conf per equipment (found $$c)"; exit 1; fi
+	@for f in $(CONFIGS); do \
+		if [ -s "$$f" ]; then echo "   ok       $$f"; \
+		else echo "   MISSING  $$f (one commented config per equipment)"; exit 1; fi; \
+	done
 	@echo
 	@echo "== inside $(HOST_IMG)"
 	@docker run --rm $(HOST_IMG) busybox 2>&1 | head -1 | sed 's/^/   /'
@@ -104,7 +103,7 @@ test: verify
 	@echo "Images are sound. Now the real test: the clean-slate import in README.md."
 
 # Optional. Only needed for an import on a machine with no network.
-# Do NOT commit the result: a rebuilt image is a new 60 MB object and
+# Do not commit the result: a rebuilt image is a new 60 MB object and
 # git keeps every version forever. See README.md.
 save:
 	docker save $(HOST_IMG) $(ROUTER_IMG) | gzip > images.tar.gz
@@ -113,7 +112,7 @@ save:
 load:
 	docker load -i images.tar.gz
 
-# Docker refuses to delete an image while ANY container references it,
+# Docker refuses to delete an image while any container references it,
 # running or merely stopped. GNS3 nodes are containers, and stopping a
 # node is not enough - the container survives until the project is
 # closed. So check first and say that, rather than letting Docker

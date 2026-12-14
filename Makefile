@@ -1,6 +1,4 @@
-# =============================================================
 # BADASS - Bgp At Doors of Autonomous Systems is Simple
-# =============================================================
 # Convenience entry points only. Each part has its own Makefile holding the
 # real targets and the explanations:
 #
@@ -9,7 +7,6 @@
 # P2 and P3 both define up / down / check / capture, so those names are not
 # repeated here - a bare `make check` would be ambiguous about which part it
 # meant. Use `make p2` and `make p3`, or go into the part's own Makefile.
-# -------------------------------------------------------------
 
 .DEFAULT_GOAL := help
 .PHONY: all help build verify p1 p2 p3

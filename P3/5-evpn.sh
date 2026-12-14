@@ -1,5 +1,4 @@
 #!/bin/bash
-# ---------------------------------------------------------------------------
 # P3 layer 5 - the EVPN address family.
 #
 # BGP carries different kinds of information in different "address families".
@@ -7,8 +6,7 @@
 # different family carrying MAC addresses and VTEP membership: Layer 2
 # information distributed by a Layer 3 protocol. That sentence is the project.
 #
-# GATE AFTER THIS:  make -C P3 check-evpn, then make -C P3 ping
-# ---------------------------------------------------------------------------
+# Check it with:  make -C P3 check-evpn   and then  make -C P3 ping
 set -eu
 cd "$(dirname "$0")" && . ./_lib.sh
 
@@ -32,8 +30,8 @@ rtr $SPINE -c "configure terminal" \
 # exist as far as EVPN is concerned, and the leaf advertises nothing at all -
 # with a perfectly healthy BGP session to show for it.
 #
-# Note the dependency this creates: it advertises the VNIs PRESENT IN THE
-# KERNEL. Script 3's work is kernel state, so after a node restart this line is
+# Note the dependency this creates: it advertises the VNIs present in the
+# kernel. Script 3's work is kernel state, so after a node restart this line is
 # still in frr.conf and still advertising - nothing.
 evpn_leaf() {   # evpn_leaf <n>
     rtr "$1" -c "configure terminal" \

@@ -1,5 +1,4 @@
 #!/bin/bash
-# ---------------------------------------------------------------------------
 # Run all five Part 3 layers in order, stopping at the first failure.
 #
 # The order is not a suggestion. Each layer depends on the one beneath it, and
@@ -7,9 +6,8 @@
 # a ping that does not come back. Stopping at the first failure means the
 # layer that broke is the layer you are told about.
 #
-# After a node restart you do NOT need this - run 3-vtep.sh alone. Everything
+# After a node restart you do not need this - run 3-vtep.sh alone. Everything
 # else was written to /etc/frr/frr.conf and is still there.
-# ---------------------------------------------------------------------------
 set -eu
 cd "$(dirname "$0")"
 

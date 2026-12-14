@@ -1,0 +1,34 @@
+# routeur-hel-magh-2 -- Part 2 VTEP, static mode (_s)
+# image: routeur_hel-magh:latest, unchanged from Part 1
+#
+# The mirror of routeur-hel-magh-1_s. Everything is explained in that file;
+# only the addresses change. Keeping the two sides identical apart from the
+# numbers is deliberate - when one end misbehaves it can be diffed against the
+# other in seconds.
+
+# Interfaces:
+#   eth0  10.1.1.2/24   underlay, faces switch-hel-magh
+#   eth1  no address     overlay, faces host-hel-magh-2
+
+ip addr add 10.1.1.2/24 dev eth0
+ip link set eth0 up
+ip link set eth1 up
+
+# Same VNI as the far end, and `remote` pointing back at it. The pair of
+# `remote` lines is the whole peer list in static mode: each router knows
+# about exactly one other, because it was told.
+ip link add vxlan10 type vxlan id 10 remote 10.1.1.1 dstport 4789 dev eth0
+
+ip link add br0 type bridge
+ip link set br0 up
+ip link set eth1    master br0
+ip link set vxlan10 master br0
+ip link set vxlan10 up
+
+# Checked:
+#   bridge link show                 eth1 and vxlan10 forwarding on br0
+#   ip -d link show vxlan10          id 10, remote 10.1.1.1, dstport 4789
+#   brctl showmacs br0               host 1's MAC learnt on vxlan10
+#   ping -c3 10.1.1.1 from eth0      underlay reachable, ttl=64 (one wire)
+#
+# Dies on a node restart, like the other side. ./p2-up.sh restores both.

@@ -1,9 +1,8 @@
 #!/bin/bash
-# ---------------------------------------------------------------------------
 # P3 layer 4 - the iBGP sessions.
 #
 # An Autonomous System is one organisation's piece of the internet. This whole
-# fabric is ONE of them, AS 1, because a data centre is one administration with
+# fabric is one of them, AS 1, because a data centre is one administration with
 # no treaties to negotiate. So every router says `router bgp 1` and every
 # neighbour is `remote-as 1`, which makes every session INTERNAL - iBGP.
 #
@@ -17,8 +16,7 @@
 # because the two fail for completely different reasons: a session that will
 # not come up is a TCP or OSPF problem, an empty route table is not.
 #
-# GATE AFTER THIS:  make -C P3 check-bgp
-# ---------------------------------------------------------------------------
+# Check it with:  make -C P3 check-bgp
 set -eu
 cd "$(dirname "$0")" && . ./_lib.sh
 

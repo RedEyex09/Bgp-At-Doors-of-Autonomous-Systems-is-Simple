@@ -1,13 +1,12 @@
-# =============================================================
 # P3 - BGP EVPN over a routed underlay
-# =============================================================
 # Five layers, each a script, each ending where a verification gate begins.
 # The scripts hold the real recipes and the explanations; this Makefile only
 # names them. At the defense you will be asked to type and narrate the
 # commands by hand - these targets save you retyping, nothing more.
-# -------------------------------------------------------------
 
 LOGIN ?= hel-magh
+CONFIGS := routeur-$(LOGIN)-1 routeur-$(LOGIN)-2 routeur-$(LOGIN)-3 routeur-$(LOGIN)-4 \
+           host-$(LOGIN)-1 host-$(LOGIN)-2 host-$(LOGIN)-3
 export LOGIN
 
 S  := routeur-$(LOGIN)-1
@@ -18,7 +17,7 @@ H1 := host-$(LOGIN)-1
 # The order of `check` matters: each step depends on the ones above it, so the
 # first failure is the real fault. Never let -j reorder them.
 .NOTPARALLEL:
-.PHONY: all help build up down restart \
+.PHONY: all help build up down restart files \
         addressing ospf vtep ibgp evpn \
         check check-addr check-ospf check-vtep check-bgp check-evpn ping capture
 
@@ -33,7 +32,7 @@ help:
 	@echo "  the five layers, individually:"
 	@echo "    make addressing   1. loopbacks and the fabric /30s      (vtysh)"
 	@echo "    make ospf         2. the OSPF underlay                  (vtysh)"
-	@echo "    make vtep         3. VXLAN + bridge + hosts             (KERNEL)"
+	@echo "    make vtep         3. VXLAN + bridge + hosts             (kernel)"
 	@echo "    make ibgp         4. the iBGP sessions                  (vtysh)"
 	@echo "    make evpn         5. the EVPN address family            (vtysh)"
 	@echo
@@ -75,9 +74,7 @@ evpn:
 # /etc/frr/frr.conf and they survived. Only layer 3 is kernel state.
 restart: vtep
 
-# -------------------------------------------------------------
 # the gates
-# -------------------------------------------------------------
 check: check-addr check-ospf check-vtep check-bgp check-evpn ping
 	@echo
 	@echo 'All gates passed. Run: make capture   (the mandatory evidence)'
@@ -118,7 +115,7 @@ check-bgp:
 		  | grep -E "^BGP neighbor is|BGP state =" | sed 's/^/      /'; \
 	done
 	@echo
-	@echo "   EXPECTED AFTER LAYER 4 ALONE:  BGP state = Idle"
+	@echo "   Expected after layer 4 on its own:  BGP state = Idle"
 	@echo "   A BGP session carries ADDRESS FAMILIES, negotiated when it opens."
 	@echo "   'no bgp default ipv4-unicast' switched off the only default family,"
 	@echo "   and nothing has activated l2vpn evpn yet - so these peers have no"
@@ -168,3 +165,13 @@ down:
 			echo "  host-$(LOGIN)-$$n torn down"; \
 		fi; \
 	done
+
+# The graded deliverables, checked without needing GNS3 running.
+files:
+	@echo "== files the subject asks for"
+	@for f in $(CONFIGS) Makefile README.md P3.gns3project; do \
+		if [ -s "$$f" ]; then echo "   ok       $$f"; \
+		else echo "   MISSING  $$f"; fi; \
+	done
+	@echo
+	@echo "   7 configs = 4 routers + 3 hosts, one per equipment"

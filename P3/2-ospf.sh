@@ -1,13 +1,11 @@
 #!/bin/bash
-# ---------------------------------------------------------------------------
 # P3 layer 2 - the OSPF underlay.
 #
 # OSPF's only job here is to make every loopback reachable from every other
 # loopback. BGP peers over those loopbacks in layer 4, and the VXLAN tunnels
 # are sourced from them in layer 3 - so nothing above this works until it does.
 #
-# GATE AFTER THIS:  make -C P3 check-ospf
-# ---------------------------------------------------------------------------
+# Check it with:  make -C P3 check-ospf
 set -eu
 cd "$(dirname "$0")" && . ./_lib.sh
 

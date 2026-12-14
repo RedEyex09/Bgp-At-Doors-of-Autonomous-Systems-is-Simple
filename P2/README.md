@@ -23,7 +23,7 @@ OVERLAY   30.1.1.0/24   one broadcast domain, stretched across the tunnel
           br0 = eth1 + vxlan10     the bridge joins the host side to the tunnel
           eth0  10.1.1.1/24        VNI 10, UDP 4789, remote 10.1.1.2
           |
-          |  the SAME frame, now wrapped in UDP  (+50 bytes)
+          |  the same frame, now wrapped in UDP  (+50 bytes)
           v
     switch-hel-magh                plain layer 2; knows nothing about VXLAN,
           |                        and only ever sees the outer header
@@ -62,7 +62,7 @@ make build        # from inside P2/ — delegates to P1
 
 There is deliberately no `host/` or `router/` folder here. The Dockerfiles
 live once, in `P1/`, because **Part 2 builds no image of its own**: every
-command in the `.conf` files runs inside a container that is already
+command in the config files runs inside a container that is already
 running. Copying them into each part would mean three copies drifting
 apart the first time one of them changes.
 
@@ -72,7 +72,7 @@ apart the first time one of them changes.
 
 **3. Start all five nodes, then apply the configuration.**
 
-Either type the commands from the `.conf` files into each console — which
+Either type the commands from the config files into each console — which
 is what you must be able to do at the defense — or restore a working
 state in one command:
 
@@ -128,12 +128,12 @@ both interfaces. Use check 0a, which reads the project file and cannot lie.
 ## What is in this folder
 
 ```
-routeur-hel-magh-1_s.conf   static mode, fully commented
-routeur-hel-magh-2_s.conf   static mode, the mirror
-routeur-hel-magh-1_g.conf   multicast (group) mode
-routeur-hel-magh-2_g.conf   multicast (group) mode
-host-hel-magh-1.conf        overlay host
-host-hel-magh-2.conf        overlay host
+routeur-hel-magh-1_s        static mode, fully commented
+routeur-hel-magh-2_s        static mode, the mirror
+routeur-hel-magh-1_g        multicast (group) mode
+routeur-hel-magh-2_g        multicast (group) mode
+host-hel-magh-1             overlay host
+host-hel-magh-2             overlay host
 Makefile                    up / group / down / check / capture (run: make)
 p2-up.sh                    restore a working state after a restart
 P2.gns3project              the exported topology (Zip)

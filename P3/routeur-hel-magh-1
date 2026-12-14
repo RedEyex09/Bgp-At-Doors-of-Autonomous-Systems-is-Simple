@@ -1,0 +1,127 @@
+# routeur-hel-magh-1 -- Part 3 spine, and the route reflector
+# image: routeur_hel-magh:latest, the same one P1 built
+#
+# The one thing to understand about this device: it is a pure IP router. It
+# forwards packets that have already been wrapped and it reflects BGP routes.
+# It never encapsulates anything, it has no bridge, and it has never heard of
+# VNI 10. There is no vxlan10 in this file and that absence is deliberate -
+# creating one here is the clearest sign of still thinking in Part 2.
+#
+# Laid out below the way `show running-config` prints it, which is not the
+# order the commands were typed in. The scripts in this directory apply it in
+# five layers; this is the result.
+
+# Links: eth0 to leaf 2, eth1 to leaf 3, eth2 to leaf 4, one /30 each. A /30
+# holds exactly two hosts, which is all a point-to-point fabric link ever
+# needs, and it keeps the addressing obvious: .1/.2, .5/.6, .9/.10.
+
+interface lo
+ ip address 1.1.1.1/32
+!
+# The loopback is this router's identity: OSPF router-id, BGP router-id, and
+# the address its BGP sessions are sourced from. It has no cable to unplug,
+# so it stays up as long as the box does.
+
+interface eth0
+ ip address 10.1.1.1/30
+ ip ospf network point-to-point
+!
+interface eth1
+ ip address 10.1.1.5/30
+ ip ospf network point-to-point
+!
+interface eth2
+ ip address 10.1.1.9/30
+ ip ospf network point-to-point
+!
+# point-to-point on every fabric link. With only two routers on a /30 the
+# DR/BDR election a broadcast network runs is pure overhead, and in a virtual
+# lab it sometimes does not complete at all, leaving neighbours stuck at
+# 2-Way/DROther indefinitely. Setting this is also visible afterwards: the
+# neighbour state reads Full/- , where the dash means no DR applies.
+
+router ospf
+ ospf router-id 1.1.1.1
+ network 1.1.1.1/32 area 0
+ network 10.1.1.0/30 area 0
+ network 10.1.1.4/30 area 0
+ network 10.1.1.8/30 area 0
+!
+# OSPF has exactly one job here: make every loopback reachable from every
+# other loopback. Nothing above this layer works until it does, because the
+# BGP sessions peer over those loopbacks and the leaves source their tunnels
+# from them.
+#
+# The network statements take the /30's network address, not this router's
+# own. 10.1.1.5 lives inside 10.1.1.4/30, which is what gets advertised.
+
+router bgp 1
+ bgp router-id 1.1.1.1
+ no bgp default ipv4-unicast
+ neighbor 1.1.1.2 remote-as 1
+ neighbor 1.1.1.2 update-source lo
+ neighbor 1.1.1.3 remote-as 1
+ neighbor 1.1.1.3 update-source lo
+ neighbor 1.1.1.4 remote-as 1
+ neighbor 1.1.1.4 update-source lo
+ !
+ address-family l2vpn evpn
+  neighbor 1.1.1.2 activate
+  neighbor 1.1.1.2 route-reflector-client
+  neighbor 1.1.1.3 activate
+  neighbor 1.1.1.3 route-reflector-client
+  neighbor 1.1.1.4 activate
+  neighbor 1.1.1.4 route-reflector-client
+ exit-address-family
+!
+# AS 1 everywhere, so every session is internal - iBGP. A data centre is one
+# organisation with nobody to negotiate with, so there is no reason to split
+# it into several autonomous systems.
+#
+# iBGP comes with a rule: a router does not re-advertise a route it learnt
+# from one iBGP peer to another iBGP peer. BGP normally spots loops by finding
+# its own AS number in a route's AS path, but inside a single AS that path
+# never grows, so the check cannot work and the rule stands in for it. Left
+# alone it forces a full mesh - every router peered with every other.
+#
+# `route-reflector-client` is the line that lifts the rule, and it is what
+# makes this box a route reflector. Each leaf then needs exactly one session,
+# and adding a fourth leaf touches no existing leaf. Without this line the
+# sessions still come up, the leaves still send their routes here, and the
+# spine tells nobody.
+#
+# `no bgp default ipv4-unicast` stops BGP activating the IPv4 family on its
+# own. Only EVPN is wanted - carrying the underlay in BGP as well would be
+# doing OSPF's job twice. Side effect worth knowing: `show bgp summary`
+# defaults to IPv4 unicast, so with that family off it reports "No BGP
+# neighbors found" even when the sessions are perfectly healthy. Use
+# `show bgp l2vpn evpn summary` instead.
+#
+# `update-source lo` opens the TCP session from the loopback, so it survives
+# any single link failing as long as OSPF can still find a path.
+
+# Checked:
+#   show ip ospf neighbor
+#     three neighbours, all Full/- . The dash is the DR/BDR column reading
+#     "not applicable", which confirms point-to-point took effect.
+#
+#   ping 1.1.1.2 / 1.1.1.3 / 1.1.1.4
+#     all answer, ttl=63. One short of 64 because the loopbacks are reached by
+#     routing, one hop. On the overlay the hosts will see 64 instead, and that
+#     contrast is the proof that the overlay is bridged rather than routed.
+#
+#   show bgp l2vpn evpn summary
+#     three neighbours Established. Before layer 5 is applied they all sit at
+#     Idle, which is correct and not a fault: `remote-as` defines a peer, but
+#     until an address family is activated there is nothing for the two ends
+#     to agree on.
+#
+#   show bgp l2vpn evpn
+#     the type-3 routes from all three leaves, each carrying RT:1:10 and ET:8.
+#     This router reflects them; it originates none of its own, because it has
+#     no VNI. Seeing nothing here while the leaves have routes means the
+#     route-reflector-client lines are missing.
+#
+#   show evpn vni
+#     empty, and it should be. If this ever lists VNI 10, a tunnel has been
+#     built on the spine by mistake.

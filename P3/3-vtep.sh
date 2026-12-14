@@ -1,22 +1,20 @@
 #!/bin/bash
-# ---------------------------------------------------------------------------
 # P3 layer 3 - the VTEPs, and the host addressing.
 #
-# ON THE LEAVES ONLY. The spine is a pure IP router: it forwards packets that
+# Leaves only. The spine is a pure IP router: it forwards packets that
 # are already wrapped and it reflects BGP routes. It never encapsulates, has
 # no bridge, and has never heard of VNI 10. Creating vxlan10 on the spine is
 # the clearest sign of still thinking in Part 2.
 #
-# *** THIS IS THE ONE SCRIPT YOU RE-RUN AFTER A NODE RESTART ***
+# This is the one script to re-run after a node restart.
 # Scripts 1, 2, 4 and 5 go through vtysh, so FRR writes them to
-# /etc/frr/frr.conf and they survive. Everything here is a KERNEL object and
+# /etc/frr/frr.conf and they survive. Everything here is a kernel object and
 # nothing writes it to a file - it dies with the node. A restarted leaf comes
 # back with BGP Established and advertising nothing, because advertise-all-vni
 # advertises the VNIs present in the kernel and there are none.
 #
-# GATE AFTER THIS:  make -C P3 check-vtep
+# Check it with:  make -C P3 check-vtep
 #   Host-to-host ping still FAILS at this point, and that is correct.
-# ---------------------------------------------------------------------------
 set -eu
 cd "$(dirname "$0")" && . ./_lib.sh
 
@@ -33,7 +31,7 @@ vtep() {   # vtep <leaf-n> <its loopback>
       # nolearning   switch OFF data-plane MAC learning: EVPN installs those
       #              entries from BGP, and if the kernel learns on its own the
       #              two write to the same table and overwrite each other
-      # no 'remote', no 'group' - that ABSENCE is Part 3. Peers come from BGP.
+      # no 'remote', no 'group' - that absence is Part 3. Peers come from BGP.
       ip link show vxlan10 >/dev/null 2>&1 || \
         ip link add vxlan10 type vxlan id 10 dstport 4789 local $2 nolearning
       ip link show br0 >/dev/null 2>&1 || ip link add br0 type bridge

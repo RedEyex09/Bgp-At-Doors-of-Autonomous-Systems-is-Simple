@@ -1,0 +1,55 @@
+# routeur-hel-magh-1 -- Part 2 VTEP, multicast mode (_g)
+# image: routeur_hel-magh:latest, unchanged from Part 1
+#
+# Same device as routeur-hel-magh-1_s, one line different. The subject asks
+# for both approaches, so both are delivered. Only one can be loaded at a
+# time: `make down` first, or the vxlan10 left over from static mode is still
+# sitting there and the new one cannot be created.
+
+# The underlay and the bridge are identical to static mode, so the comments
+# for them are in routeur-hel-magh-1_s. What changes is how this VTEP finds
+# the other one.
+
+ip addr add 10.1.1.1/24 dev eth0
+ip link set eth0 up
+ip link set eth1 up
+
+# --- group instead of remote ---
+# `group 239.1.1.1` replaces `remote 10.1.1.2`. Rather than unicasting flooded
+# traffic to one address it was told about, the VTEP joins a multicast group
+# and sends BUM traffic there; every VTEP in the same group receives it.
+#
+# 239.0.0.0/8 is the administratively scoped range - the multicast equivalent
+# of a private address, so it will not leave the lab.
+#
+# Why this is better: adding a third VTEP means configuring the new box and
+# nothing else. No existing router is touched, because none of them holds a
+# list. That is real, and it is why the subject asks for it.
+#
+# Why it is still not the answer: it needs the underlay to route multicast.
+# Here that works because 10.1.1.0/24 is one flat segment behind a switch, so
+# the frames simply flood. Across a routed fabric it would need PIM and a
+# rendezvous point, which is a second protocol to run and debug. Part 3 drops
+# multicast entirely and has BGP distribute the peer list instead - the same
+# problem solved with a protocol that is already needed for other reasons.
+ip link add vxlan10 type vxlan id 10 group 239.1.1.1 dstport 4789 dev eth0
+
+ip link add br0 type bridge
+ip link set br0 up
+ip link set eth1    master br0
+ip link set vxlan10 master br0
+ip link set vxlan10 up
+
+# Checked:
+#   ip -d link show vxlan10
+#     vxlan id 10 group 239.1.1.1 dev eth0 dstport 4789 - note "group" where
+#     the static file shows "remote". That one word is the whole difference.
+#
+#   ping between the hosts still gives 0% loss and ttl=64, exactly as in
+#   static mode. The hosts cannot tell which mode is running, which is the
+#   point worth making at the defence.
+#
+#   tcpdump -ni eth0 -vv udp port 4789 during the first ping
+#     the initial flooded frame goes to 239.1.1.1, not to 10.1.1.2. Once the
+#     far MAC is learnt the bridge unicasts and the group is not used again
+#     until something else has to be flooded.
