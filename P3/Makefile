@@ -80,10 +80,12 @@ check: check-addr check-ospf check-vtep check-bgp check-evpn ping
 	@echo 'All gates passed. Run: make capture   (the mandatory evidence)'
 
 check-addr:
-	@echo "== 1. addresses"
+	@echo "== 1. addresses - lo carries the router identity, eth0.. the fabric"
 	@for n in 1 2 3 4; do \
 		echo "-- routeur-$(LOGIN)-$$n"; \
-		docker exec $$(docker ps -qf name=routeur-$(LOGIN)-$$n) ip -br addr | grep -v '^lo .*127' | sed 's/^/   /'; \
+		docker exec $$(docker ps -qf name=routeur-$(LOGIN)-$$n) ip -br addr \
+		  | sed -E -e 's|127\.0\.0\.1/8 ||' -e 's|::1/128||' -e 's|fe80::[0-9a-f:]+/64||' \
+		  | sed -e 's/[[:space:]]*$$//' -e 's/^/   /'; \
 	done
 
 check-ospf:
