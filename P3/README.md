@@ -88,7 +88,7 @@ _lib.sh                     shared helpers, sourced by the layer scripts
 4-ibgp.sh                   layer 4, the iBGP sessions
 5-evpn.sh                   layer 5, the EVPN address family
 p3-up.sh                    run all five in order
-P3.gns3project              the exported topology (Zip) - NOT YET EXPORTED
+P3.gns3project              the exported topology (Zip) - not exported yet
 ```
 
 `P3.gns3project` is the one deliverable still missing: export it from
