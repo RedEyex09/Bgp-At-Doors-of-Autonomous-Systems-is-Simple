@@ -42,7 +42,7 @@ help:
 	@echo "    make check-addr   1. addresses match the plan"
 	@echo "    make check-ospf   2. three neighbours Full, loopback to loopback"
 	@echo "    make check-vtep   3. vxlan10 up, master br0, local <loopback>"
-	@echo "    make check-bgp    4. sessions Established"
+	@echo "    make check-bgp    4. neighbours configured, session state"
 	@echo "    make check-evpn   5. type-3 routes from every leaf"
 	@echo "    make ping         6. host to host across the fabric (ttl=64)"
 	@echo "    make capture      packet inspection - the mandatory evidence"
@@ -103,11 +103,26 @@ check-vtep:
 	done
 
 check-bgp:
-	@echo "== 4. BGP - want the session Established on every router"
+	@echo "== 4. BGP sessions"
+	@echo "-- what is configured (read from frr.conf, so it proves layer 4 landed)"
 	@for n in 1 2 3 4; do \
-		echo "-- routeur-$(LOGIN)-$$n"; \
-		docker exec $$(docker ps -qf name=routeur-$(LOGIN)-$$n) vtysh -c "show bgp summary" | sed 's/^/   /'; \
+		echo "   routeur-$(LOGIN)-$$n"; \
+		docker exec $$(docker ps -qf name=routeur-$(LOGIN)-$$n) vtysh -c "show running-config" \
+		  | grep -E "^router bgp| neighbor .* (remote-as|update-source)" | sed 's/^/      /'; \
 	done
+	@echo
+	@echo "-- session state"
+	@for n in 1 2 3 4; do \
+		echo "   routeur-$(LOGIN)-$$n"; \
+		docker exec $$(docker ps -qf name=routeur-$(LOGIN)-$$n) vtysh -c "show bgp neighbors" \
+		  | grep -E "^BGP neighbor is|BGP state =" | sed 's/^/      /'; \
+	done
+	@echo
+	@echo "   NOTE: 'show bgp summary' is scoped to an address family and defaults"
+	@echo "   to IPv4 unicast. With 'no bgp default ipv4-unicast' and nothing yet"
+	@echo "   activated it reports no neighbours at all - which says nothing about"
+	@echo "   whether the sessions are up. It becomes useful after layer 5, where"
+	@echo "   it prints an 'L2VPN EVPN Summary' section. Use check-evpn for that."
 
 check-evpn:
 	@echo "== 5. EVPN - want type-3 routes from every leaf, and VNI 10 known"
