@@ -42,7 +42,7 @@ help:
 	@echo "    make check-addr   1. addresses match the plan"
 	@echo "    make check-ospf   2. three neighbours Full, loopback to loopback"
 	@echo "    make check-vtep   3. vxlan10 up, master br0, local <loopback>"
-	@echo "    make check-bgp    4. neighbours configured, session state"
+	@echo "    make check-bgp    4. neighbours configured (Idle until layer 5)"
 	@echo "    make check-evpn   5. type-3 routes from every leaf"
 	@echo "    make ping         6. host to host across the fabric (ttl=64)"
 	@echo "    make capture      packet inspection - the mandatory evidence"
@@ -118,11 +118,17 @@ check-bgp:
 		  | grep -E "^BGP neighbor is|BGP state =" | sed 's/^/      /'; \
 	done
 	@echo
-	@echo "   NOTE: 'show bgp summary' is scoped to an address family and defaults"
-	@echo "   to IPv4 unicast. With 'no bgp default ipv4-unicast' and nothing yet"
-	@echo "   activated it reports no neighbours at all - which says nothing about"
-	@echo "   whether the sessions are up. It becomes useful after layer 5, where"
-	@echo "   it prints an 'L2VPN EVPN Summary' section. Use check-evpn for that."
+	@echo "   EXPECTED AFTER LAYER 4 ALONE:  BGP state = Idle"
+	@echo "   A BGP session carries ADDRESS FAMILIES, negotiated when it opens."
+	@echo "   'no bgp default ipv4-unicast' switched off the only default family,"
+	@echo "   and nothing has activated l2vpn evpn yet - so these peers have no"
+	@echo "   family in common, nothing to carry, and FRR does not open the"
+	@echo "   session. 'remote-as' defines a peer; 'activate' under an address"
+	@echo "   family is what makes it a usable session. Layer 5 does that."
+	@echo
+	@echo "   Also why 'show bgp summary' says 'No BGP neighbors found': it is"
+	@echo "   scoped to one address family and defaults to the IPv4 unicast you"
+	@echo "   turned off. After layer 5 it prints an 'L2VPN EVPN Summary'."
 
 check-evpn:
 	@echo "== 5. EVPN - want type-3 routes from every leaf, and VNI 10 known"
