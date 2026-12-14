@@ -115,13 +115,18 @@ check-bgp:
 		  | grep -E "^BGP neighbor is|BGP state =" | sed 's/^/      /'; \
 	done
 	@echo
-	@echo "   Expected after layer 4 on its own:  BGP state = Idle"
-	@echo "   A BGP session carries ADDRESS FAMILIES, negotiated when it opens."
+	@echo "   Both of these are correct, depending on where you are:"
+	@echo "     Idle         layer 5 has not run yet - building up in order"
+	@echo "     Established  layer 5 is already in place. This is what you see"
+	@echo "                  after re-importing the project, because the EVPN"
+	@echo "                  address family came back with frr.conf"
+	@echo
+	@echo "   A BGP session carries address families, negotiated when it opens."
 	@echo "   'no bgp default ipv4-unicast' switched off the only default family,"
-	@echo "   and nothing has activated l2vpn evpn yet - so these peers have no"
-	@echo "   family in common, nothing to carry, and FRR does not open the"
-	@echo "   session. 'remote-as' defines a peer; 'activate' under an address"
-	@echo "   family is what makes it a usable session. Layer 5 does that."
+	@echo "   so until l2vpn evpn is activated the peers have no family in common,"
+	@echo "   nothing to carry, and FRR does not open the session. 'remote-as'"
+	@echo "   defines a peer; 'activate' under an address family is what makes it"
+	@echo "   a usable session."
 	@echo
 	@echo "   Also why 'show bgp summary' says 'No BGP neighbors found': it is"
 	@echo "   scoped to one address family and defaults to the IPv4 unicast you"

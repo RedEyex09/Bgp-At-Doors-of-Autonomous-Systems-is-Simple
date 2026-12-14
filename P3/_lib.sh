@@ -26,12 +26,22 @@ cid() {
 # vtysh exits 0 even when it rejects a command - it just prints a line
 # starting with '%'. Checking only the exit status would let a typo pass
 # silently, so the output is inspected too.
+#
+# But not every '%' line is an error. Re-applying configuration that is
+# already present prints
+#     % Configuration applied with notes:
+#     No changes found to be committed!
+# which is vtysh being declarative, and is a success. That happens every
+# time these scripts are run twice, and after re-importing the project -
+# frr.conf comes back with the export, so layers 1, 2, 4 and 5 are already
+# in place and every command is a no-op. Only the genuine rejections
+# (% Unknown command, % Invalid input) count as failures.
 rtr() {
     local n="routeur-$LOGIN-$1"; shift
     local out
     printf '  %-26s' "$n"
     if out=$(docker exec "$(cid "$n")" vtysh "$@" 2>&1); then
-        if printf '%s' "$out" | grep -q '^%'; then
+        if printf '%s' "$out" | grep '^%' | grep -qvE '^% Configuration applied with notes'; then
             echo 'FAILED'; printf '%s\n' "$out" | sed 's/^/      /'; return 1
         fi
         echo 'ok'

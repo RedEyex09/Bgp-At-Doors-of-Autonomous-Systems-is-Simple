@@ -6,8 +6,10 @@
 # a ping that does not come back. Stopping at the first failure means the
 # layer that broke is the layer you are told about.
 #
-# After a node restart you do not need this - run 3-vtep.sh alone. Everything
-# else was written to /etc/frr/frr.conf and is still there.
+# After a node restart, or after re-importing the project, you do not need all
+# five - run 3-vtep.sh alone (make restart). Everything else was written to
+# /etc/frr/frr.conf and comes back with it. Running all five is harmless
+# either way: the vtysh layers simply report that there is nothing to change.
 set -eu
 cd "$(dirname "$0")"
 
