@@ -24,7 +24,7 @@ PROJECT    := P1.gns3project
 
 # 42 convention: a bare `make` does the main thing. Here that is a build.
 .DEFAULT_GOAL := all
-.PHONY: all help build verify test save load clean re
+.PHONY: all help build verify check test files restart save load clean re
 
 # `all` is what a bare `make` runs. It is an alias for `build`, which is
 # the only thing P1 produces.
@@ -36,6 +36,9 @@ help:
 	@echo "  make           same as 'make all', which is 'make build'"
 	@echo "  make build     build both images with the tags the project needs"
 	@echo "  make verify    check those tags against $(PROJECT)"
+	@echo "  make check     verify, the deliverables, then look inside both images"
+	@echo "  make files     just the deliverables - no Docker, no GNS3 needed"
+	@echo "  make restart   what to re-apply after a node restart (nothing, here)"
 	@echo "  make save      pack both images into images.tar.gz (offline import)"
 	@echo "  make load      load images.tar.gz back into Docker"
 	@echo "  make clean     remove both images from Docker"
@@ -74,8 +77,9 @@ verify:
 # the subject asks for, the image tags, and what is actually inside the
 # two images. It does not replace the clean-slate import rehearsal in
 # README.md, which is the only test that proves an evaluator can run this.
-test: verify
-	@echo
+# The graded deliverables. Needs neither Docker nor GNS3, so it is the
+# cheapest thing to run before handing in. Same target name in P2 and P3.
+files:
 	@echo "== files the subject asks for"
 	@for f in host/Dockerfile router/Dockerfile router/daemons \
 	          router/docker-start Makefile README.md $(PROJECT); do \
@@ -86,6 +90,9 @@ test: verify
 		if [ -s "$$f" ]; then echo "   ok       $$f"; \
 		else echo "   MISSING  $$f (one commented config per equipment)"; exit 1; fi; \
 	done
+
+# 'check' is the verb P2 and P3 use for "verify this part", so P1 uses it too.
+check: verify files
 	@echo
 	@echo "== inside $(HOST_IMG)"
 	@docker run --rm $(HOST_IMG) busybox 2>&1 | head -1 | sed 's/^/   /'
@@ -101,6 +108,19 @@ test: verify
 	@docker run --rm $(ROUTER_IMG) ip -br addr | sed 's/^/      /'
 	@echo
 	@echo "Images are sound. Now the real test: the clean-slate import in README.md."
+
+# The name this target had before the three parts were lined up.
+test: check
+
+# Every part answers "what do I re-apply after a restart?". The answers get
+# shorter as the project gets better, and that progression is worth knowing.
+restart:
+	@echo "Nothing to do. Part 1 configures no networking at all - the subject"
+	@echo "requires that no IP address be set by default - so a node restart"
+	@echo "loses nothing."
+	@echo
+	@echo "  make -C P2 restart   re-applies everything (all of it is kernel state)"
+	@echo "  make -C P3 restart   re-applies layer 3 only (FRR persists the rest)"
 
 # Optional. Only needed for an import on a machine with no network.
 # Do not commit the result: a rebuilt image is a new 60 MB object and

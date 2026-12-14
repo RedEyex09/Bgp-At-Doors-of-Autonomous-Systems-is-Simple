@@ -26,7 +26,7 @@ help:
 	@echo
 	@echo "  make            same as 'make all' = up, then check"
 	@echo "  make up         apply all five layers in order"
-	@echo "  make restart    re-run layer 3 only - what a node restart needs"
+	@echo "  make restart    what to re-apply after a node restart (layer 3 only)"
 	@echo "  make down       remove the kernel objects (vxlan10, br0, addresses)"
 	@echo
 	@echo "  the five layers, individually:"
@@ -46,6 +46,7 @@ help:
 	@echo "    make ping         6. host to host across the fabric (ttl=64)"
 	@echo "    make capture      packet inspection - the mandatory evidence"
 	@echo
+	@echo "  make files      just the deliverables - no Docker, no GNS3 needed"
 	@echo "  make build      build the images (delegates to P1 - none are built here)"
 
 all: up check

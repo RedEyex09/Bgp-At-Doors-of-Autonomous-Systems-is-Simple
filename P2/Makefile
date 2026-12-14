@@ -14,6 +14,9 @@ R1    := routeur-$(LOGIN)-1
 R2    := routeur-$(LOGIN)-2
 H1    := host-$(LOGIN)-1
 H2    := host-$(LOGIN)-2
+CONFIGS := routeur-$(LOGIN)-1_s routeur-$(LOGIN)-1_g \
+           routeur-$(LOGIN)-2_s routeur-$(LOGIN)-2_g \
+           host-$(LOGIN)-1 host-$(LOGIN)-2
 
 # 42 convention: a bare `make` does the main thing. Here that is: bring the
 # overlay up, then prove it works. If the project is not started in GNS3,
@@ -22,7 +25,7 @@ H2    := host-$(LOGIN)-2
 # The order of `check` matters: each step depends on the ones above it,
 # so the first failure is the real fault. Never let -j reorder them.
 .NOTPARALLEL:
-.PHONY: all help build up group down check cabling state underlay ping macs capture
+.PHONY: all help build up group down restart check files cabling state underlay ping macs capture
 
 # `all` is what a bare `make` runs: configure, then verify.
 all: up check
@@ -35,8 +38,10 @@ help:
 	@echo "  make up        apply the static configuration to all four nodes"
 	@echo "  make group     apply the multicast (group) configuration instead"
 	@echo "  make down      remove vxlan10, br0 and the addresses"
+	@echo "  make restart   what to re-apply after a node restart (all of it)"
 	@echo
 	@echo "  make check     run the whole verification sequence, in order"
+	@echo "  make files     just the deliverables - no Docker, no GNS3 needed"
 	@echo "  make cabling   0a. read the links out of the project file"
 	@echo "  make state     0b. show all four nodes as they are right now"
 	@echo "  make underlay  1.  router 1 pings router 2"
@@ -57,6 +62,29 @@ up:
 
 group:
 	@bash p2-up.sh group
+
+# Every part answers "what do I re-apply after a restart?". Part 2's answer is
+# the worst of the three, and saying so is the point: nothing here is written
+# to a file. Addresses, the bridge and the tunnel are all kernel state, so a
+# restart - or moving a cable, or reopening the project - loses the lot.
+restart:
+	@echo "Part 2 persists nothing. Every address, br0 and vxlan10 are kernel"
+	@echo "state, so a node restart loses all of it. Re-applying everything is"
+	@echo "the only option, which is what 'make up' does."
+	@echo "In multicast mode run 'make group' instead."
+	@echo
+	@$(MAKE) --no-print-directory up
+
+# The graded deliverables. Needs neither Docker nor GNS3. Same target name in
+# P1 and P3.
+files:
+	@echo "== files the subject asks for"
+	@for f in $(CONFIGS) Makefile README.md p2-up.sh P2.gns3project; do \
+		if [ -s "$$f" ]; then echo "   ok       $$f"; \
+		else echo "   MISSING  $$f"; fi; \
+	done
+	@echo
+	@echo "   6 configs = 2 routers x 2 modes + 2 hosts, one per equipment"
 
 # Needed before switching modes: the kernel refuses to create a
 # second vxlan10 and answers "RTNETLINK answers: File exists".
