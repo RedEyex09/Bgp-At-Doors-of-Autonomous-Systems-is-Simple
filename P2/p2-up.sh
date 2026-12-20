@@ -22,8 +22,15 @@
 #       bash p2-up.sh            # static mode  (default)
 #       bash p2-up.sh group      # multicast mode
 #
-#   Running it twice prints "File exists" errors from ip addr/link add.
-#   That is harmless: it means the object was already there.
+#   vxlan10 is deleted before it is recreated, so switching between the two
+#   modes works without a `make down` first. That matters: `ip link add` on an
+#   interface that already exists fails with "File exists", and because this
+#   script does not stop on errors, an older version of it would carry on and
+#   bridge the OLD tunnel - leaving you in static mode, with a passing ping,
+#   believing you were in multicast.
+#
+#   Running it twice still prints "File exists" from `ip addr add`. That one is
+#   harmless: the address was already there and is unchanged.
 
 MODE="${1:-static}"
 
@@ -60,6 +67,7 @@ ip link set eth1 up
 ip link add br0 type bridge
 ip link set br0 up
 ip link set eth1 master br0
+ip link del vxlan10 2>/dev/null
 $VX1
 ip link set vxlan10 up
 ip link set vxlan10 master br0
@@ -73,6 +81,7 @@ ip link set eth1 up
 ip link add br0 type bridge
 ip link set br0 up
 ip link set eth1 master br0
+ip link del vxlan10 2>/dev/null
 $VX2
 ip link set vxlan10 up
 ip link set vxlan10 master br0

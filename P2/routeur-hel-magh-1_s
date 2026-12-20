@@ -85,5 +85,7 @@ ip link set vxlan10 up
 # None of this survives one. `ip` writes to the kernel's network namespace,
 # not to a file, and stopping the node destroys the namespace. Moving a cable
 # or reopening the project restarts nodes too, quietly. ./p2-up.sh puts it all
-# back in one command. Run `make down` before switching between _s and _g, or
-# the leftover vxlan10 from the other mode is still there.
+# back in one command, and switching between _s and _g needs nothing special -
+# the script deletes vxlan10 before recreating it. Check which mode is live
+# with `make mode` rather than trusting a passing ping: static and multicast
+# both ping fine, so the ping cannot tell you which one you are in.

@@ -25,7 +25,7 @@ CONFIGS := routeur-$(LOGIN)-1_s routeur-$(LOGIN)-1_g \
 # The order of `check` matters: each step depends on the ones above it,
 # so the first failure is the real fault. Never let -j reorder them.
 .NOTPARALLEL:
-.PHONY: all help build up group down restart check files cabling state underlay ping macs capture
+.PHONY: all help build up group down restart check files mode cabling state underlay ping macs capture
 
 # `all` is what a bare `make` runs: configure, then verify.
 all: up check
@@ -42,6 +42,7 @@ help:
 	@echo
 	@echo "  make check     run the whole verification sequence, in order"
 	@echo "  make files     just the deliverables - no Docker, no GNS3 needed"
+	@echo "  make mode      which mode is loaded right now, static or multicast"
 	@echo "  make cabling   0a. read the links out of the project file"
 	@echo "  make state     0b. show all four nodes as they are right now"
 	@echo "  make underlay  1.  router 1 pings router 2"
@@ -86,8 +87,8 @@ files:
 	@echo
 	@echo "   6 configs = 2 routers x 2 modes + 2 hosts, one per equipment"
 
-# Needed before switching modes: the kernel refuses to create a
-# second vxlan10 and answers "RTNETLINK answers: File exists".
+# Not needed to switch modes any more - p2-up.sh deletes vxlan10 before it
+# recreates it. Still the way to get back to a clean slate.
 down:
 	@for n in $(R1) $(R2); do \
 		c=$$(docker ps -qf name=$$n); \
@@ -159,3 +160,20 @@ capture:
 	sleep 2; \
 	docker exec $$(docker ps -qf name=$(H1)) ping -c3 30.1.1.2; \
 	wait
+
+# Which mode is actually loaded. A passing ping cannot tell you: static and
+# multicast both work, so the only honest answer is to read the interface.
+mode:
+	@command -v docker >/dev/null 2>&1 || { \
+		echo "  docker not found - run this where GNS3 runs"; exit 1; }
+	@for n in $(R1) $(R2); do \
+		c=$$(docker ps -qf name=$$n 2>/dev/null); \
+		if [ -z "$$c" ]; then echo "  $$n  not running"; continue; fi; \
+		d=$$(docker exec $$c ip -d link show vxlan10 2>/dev/null \
+		     | grep -oE 'group [0-9.]+|remote [0-9.]+' | head -1); \
+		case "$$d" in \
+		  group*)  echo "  $$n  multicast  ($$d)" ;; \
+		  remote*) echo "  $$n  static     ($$d)" ;; \
+		  *)       echo "  $$n  no vxlan10 - run make up or make group" ;; \
+		esac; \
+	done

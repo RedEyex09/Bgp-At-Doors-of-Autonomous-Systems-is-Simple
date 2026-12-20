@@ -2,9 +2,15 @@
 # image: routeur_hel-magh:latest, unchanged from Part 1
 #
 # Same device as routeur-hel-magh-1_s, one line different. The subject asks
-# for both approaches, so both are delivered. Only one can be loaded at a
-# time: `make down` first, or the vxlan10 left over from static mode is still
-# sitting there and the new one cannot be created.
+# for both approaches - "first in static mode and then in dynamic multicast
+# mode" - so both are delivered, and only one can be loaded at a time.
+#
+# `make group` switches cleanly: p2-up.sh deletes vxlan10 before recreating
+# it. Worth knowing why that line is there. `ip link add` on an interface that
+# already exists fails with "File exists", and the script does not stop on
+# errors, so without the delete it would carry on and bridge the OLD static
+# tunnel - and the ping at the end would still pass. You would be told you
+# were in multicast while running static. Confirm with `make mode`.
 
 # The underlay and the bridge are identical to static mode, so the comments
 # for them are in routeur-hel-magh-1_s. What changes is how this VTEP finds

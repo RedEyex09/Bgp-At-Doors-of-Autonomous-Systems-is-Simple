@@ -79,8 +79,13 @@ state in one command:
 ```sh
 make up       # static mode
 make group    # multicast mode
-make down     # tear it back down (needed before switching modes)
+make down     # tear it back down
+make mode     # which mode is loaded right now
 ```
+
+Switching between the two needs nothing in between &mdash; `p2-up.sh` deletes
+`vxlan10` before recreating it. Use `make mode` to confirm which one is live,
+because a passing ping cannot tell you: both modes ping fine.
 
 `make` with no target lists every available target.
 
