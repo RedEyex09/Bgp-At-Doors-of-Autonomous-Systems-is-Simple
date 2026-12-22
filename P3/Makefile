@@ -177,9 +177,11 @@ down:
 # The graded deliverables, checked without needing GNS3 running.
 files:
 	@echo "== files the subject asks for"
-	@for f in $(CONFIGS) Makefile README.md P3.gns3project; do \
+	@miss=0; \
+	for f in $(CONFIGS) Makefile README.md P3.gns3project; do \
 		if [ -s "$$f" ]; then echo "   ok       $$f"; \
-		else echo "   MISSING  $$f"; fi; \
-	done
-	@echo
-	@echo "   7 configs = 4 routers + 3 hosts, one per equipment"
+		else echo "   MISSING  $$f"; miss=1; fi; \
+	done; \
+	echo; \
+	echo "   7 configs = 4 routers + 3 hosts, one per equipment"; \
+	[ "$$miss" -eq 0 ] || { echo "   incomplete - see MISSING above"; exit 1; }

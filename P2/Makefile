@@ -80,12 +80,14 @@ restart:
 # P1 and P3.
 files:
 	@echo "== files the subject asks for"
-	@for f in $(CONFIGS) Makefile README.md p2-up.sh P2.gns3project; do \
+	@miss=0; \
+	for f in $(CONFIGS) Makefile README.md p2-up.sh P2.gns3project; do \
 		if [ -s "$$f" ]; then echo "   ok       $$f"; \
-		else echo "   MISSING  $$f"; fi; \
-	done
-	@echo
-	@echo "   6 configs = 2 routers x 2 modes + 2 hosts, one per equipment"
+		else echo "   MISSING  $$f"; miss=1; fi; \
+	done; \
+	echo; \
+	echo "   6 configs = 2 routers x 2 modes + 2 hosts, one per equipment"; \
+	[ "$$miss" -eq 0 ] || { echo "   incomplete - see MISSING above"; exit 1; }
 
 # Not needed to switch modes any more - p2-up.sh deletes vxlan10 before it
 # recreates it. Still the way to get back to a clean slate.

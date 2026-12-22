@@ -14,7 +14,6 @@ route works — the first is cheap, the second needs no network:
 ```sh
 cd P1 && make build             # build from the Dockerfiles
 # or
-make load                       # load the pre-built images.tar.gz
 ```
 
 Then confirm the tags Docker holds are the ones the project asks for.
@@ -80,12 +79,13 @@ host-hel-magh-1       commented configuration for that node
 routeur-hel-magh-1    commented configuration for that node
 ```
 
-### A note on `images.tar.gz`
+### Why there is no image archive
 
-It is not in this repository, and `.gitignore` keeps it that way. A
-committed one costs about 60 MB of history forever, and the images are
-reproducible from the two Dockerfiles anyway — that is the whole reason
-`build.sh` and `make build` exist.
+The images are never shipped as a file. They are rebuilt from the two
+Dockerfiles with `make build`, which is the only supported route, and
+`.gitignore` blocks `*.tar.gz` so a stray archive cannot be committed by
+accident.
 
-`make save` still writes it locally if you want an import that needs no
-network, and `make load` reads it back. Just do not commit the result.
+A committed archive would cost about 60 MB of history permanently —
+git keeps every version of every file forever — and it buys nothing,
+because anyone who can clone this repository can run `make build`.

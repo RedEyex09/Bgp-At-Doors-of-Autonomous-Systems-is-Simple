@@ -24,7 +24,7 @@ PROJECT    := P1.gns3project
 
 # 42 convention: a bare `make` does the main thing. Here that is a build.
 .DEFAULT_GOAL := all
-.PHONY: all help build verify check test files restart save load clean re
+.PHONY: all help build verify check test files restart clean re
 
 # `all` is what a bare `make` runs. It is an alias for `build`, which is
 # the only thing P1 produces.
@@ -39,8 +39,6 @@ help:
 	@echo "  make check     verify, the deliverables, then look inside both images"
 	@echo "  make files     just the deliverables - no Docker, no GNS3 needed"
 	@echo "  make restart   what to re-apply after a node restart (nothing, here)"
-	@echo "  make save      pack both images into images.tar.gz (offline import)"
-	@echo "  make load      load images.tar.gz back into Docker"
 	@echo "  make clean     remove both images from Docker"
 	@echo "  make re        clean, then build"
 	@echo
@@ -81,15 +79,13 @@ verify:
 # cheapest thing to run before handing in. Same target name in P2 and P3.
 files:
 	@echo "== files the subject asks for"
-	@for f in host/Dockerfile router/Dockerfile router/daemons \
-	          router/docker-start Makefile README.md $(PROJECT); do \
-		if [ -e "$$f" ]; then echo "   ok       $$f"; \
-		else echo "   MISSING  $$f"; exit 1; fi; \
-	done
-	@for f in $(CONFIGS); do \
+	@miss=0; \
+	for f in host/Dockerfile router/Dockerfile router/daemons \
+	         router/docker-start Makefile README.md $(PROJECT) $(CONFIGS); do \
 		if [ -s "$$f" ]; then echo "   ok       $$f"; \
-		else echo "   MISSING  $$f (one commented config per equipment)"; exit 1; fi; \
-	done
+		else echo "   MISSING  $$f"; miss=1; fi; \
+	done; \
+	[ "$$miss" -eq 0 ] || { echo; echo "   incomplete - see MISSING above"; exit 1; }
 
 # 'check' is the verb P2 and P3 use for "verify this part", so P1 uses it too.
 check: verify files
@@ -121,16 +117,6 @@ restart:
 	@echo
 	@echo "  make -C P2 restart   re-applies everything (all of it is kernel state)"
 	@echo "  make -C P3 restart   re-applies layer 3 only (FRR persists the rest)"
-
-# Optional. Only needed for an import on a machine with no network.
-# Do not commit the result: a rebuilt image is a new 60 MB object and
-# git keeps every version forever. See README.md.
-save:
-	docker save $(HOST_IMG) $(ROUTER_IMG) | gzip > images.tar.gz
-	@du -h images.tar.gz
-
-load:
-	docker load -i images.tar.gz
 
 # Docker refuses to delete an image while any container references it,
 # running or merely stopped. GNS3 nodes are containers, and stopping a
