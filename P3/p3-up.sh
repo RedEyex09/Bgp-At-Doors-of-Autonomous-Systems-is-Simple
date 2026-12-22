@@ -1,15 +1,9 @@
 #!/bin/bash
-# Run all five Part 3 layers in order, stopping at the first failure.
+# Run the five layers in order, stopping at the first failure - each one
+# depends on the one below it.
 #
-# The order is not a suggestion. Each layer depends on the one beneath it, and
-# a failure at any layer looks identical from the top: an empty BGP table, or
-# a ping that does not come back. Stopping at the first failure means the
-# layer that broke is the layer you are told about.
-#
-# After a node restart, or after re-importing the project, you do not need all
-# five - run 3-vtep.sh alone (make restart). Everything else was written to
-# /etc/frr/frr.conf and comes back with it. Running all five is harmless
-# either way: the vtysh layers simply report that there is nothing to change.
+# After a node restart or a re-import only layer 3 is missing, so `make
+# restart` is enough. Running all five anyway is harmless.
 set -eu
 cd "$(dirname "$0")"
 

@@ -1,10 +1,6 @@
 #!/bin/bash
-# P3 layer 5 - the EVPN address family.
-#
-# BGP carries different kinds of information in different "address families".
-# The familiar one is IPv4 unicast - which networks exist. l2vpn evpn is a
-# different family carrying MAC addresses and VTEP membership: Layer 2
-# information distributed by a Layer 3 protocol. That sentence is the project.
+# Layer 5 - the l2vpn evpn address family. Layer 2 information carried by a
+# Layer 3 protocol, which is the whole point of the project.
 #
 # Check it with:  make -C P3 check-evpn   and then  make -C P3 ping
 set -eu
@@ -12,10 +8,8 @@ cd "$(dirname "$0")" && . ./_lib.sh
 
 banner "layer 5: EVPN"
 
-# On the spine, `route-reflector-client` is THE line that makes it a reflector:
-# explicit permission to re-advertise routes learned from one iBGP peer to
-# another, lifting the rule described in script 4. Without it the sessions come
-# up, the leaves send their routes to the spine, and the spine tells nobody.
+# route-reflector-client is the line that makes the spine a reflector.
+# Without it the sessions come up and the spine tells nobody.
 rtr $SPINE -c "configure terminal" \
     -c "router bgp 1" \
       -c "address-family l2vpn evpn" \
@@ -25,14 +19,8 @@ rtr $SPINE -c "configure terminal" \
       -c "exit-address-family" \
     -c "end" -c "write memory"
 
-# On each leaf, `advertise-all-vni` tells BGP about every VNI configured in the
-# kernel on this box. Without it FRR does not consider the VXLAN interface to
-# exist as far as EVPN is concerned, and the leaf advertises nothing at all -
-# with a perfectly healthy BGP session to show for it.
-#
-# Note the dependency this creates: it advertises the VNIs present in the
-# kernel. Script 3's work is kernel state, so after a node restart this line is
-# still in frr.conf and still advertising - nothing.
+# advertise-all-vni advertises the VNIs present in the kernel. After a node
+# restart that is none, which is why layer 3 has to be re-run.
 evpn_leaf() {   # evpn_leaf <n>
     rtr "$1" -c "configure terminal" \
              -c "router bgp 1" \

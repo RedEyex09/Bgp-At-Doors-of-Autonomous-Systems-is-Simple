@@ -1,9 +1,6 @@
 #!/bin/bash
-# P3 layer 2 - the OSPF underlay.
-#
-# OSPF's only job here is to make every loopback reachable from every other
-# loopback. BGP peers over those loopbacks in layer 4, and the VXLAN tunnels
-# are sourced from them in layer 3 - so nothing above this works until it does.
+# Layer 2 - OSPF. Its only job is to make every loopback reachable from
+# every other one; nothing above this works until it is.
 #
 # Check it with:  make -C P3 check-ospf
 set -eu
@@ -11,13 +8,8 @@ cd "$(dirname "$0")" && . ./_lib.sh
 
 banner "layer 2: OSPF"
 
-# `ip ospf network point-to-point` on every fabric link.
-# A /30 holds exactly two routers, so the DR/BDR election a broadcast network
-# performs is pure overhead - and in virtual labs it can hang instead of
-# completing, leaving neighbours stuck at 2-Way/DROther forever.
-#
-# The network statements advertise the /30's NETWORK address, not the router's
-# own: 10.1.1.6 lives inside 10.1.1.4/30.
+# network statements take the /30's network address, not the router's own:
+# 10.1.1.6 lives inside 10.1.1.4/30. Easy one to get wrong.
 rtr $SPINE -c "configure terminal" \
     -c "interface eth0" -c "ip ospf network point-to-point" -c "exit" \
     -c "interface eth1" -c "ip ospf network point-to-point" -c "exit" \
